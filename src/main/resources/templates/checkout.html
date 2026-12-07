@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Checkout - Shopcart</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --brand-green: #147a52;
+            --brand-green-hover: #106543;
+            --ink: #1d2924;
+            --muted: #74817b;
+            --line: #e7ece9;
+            --surface: #ffffff;
+            --page: #f5f8f6;
+        }
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--page);
+            color: var(--ink);
+        }
+        .navbar {
+            background-color: var(--surface) !important;
+            border-color: var(--line) !important;
+        }
+        .checkout-page {
+            max-width: 1180px;
+        }
+        .checkout-card {
+            background: var(--surface);
+            border-radius: 20px;
+            border: 1px solid var(--line);
+            padding: 28px;
+            margin-bottom: 24px;
+            box-shadow: 0 8px 28px rgba(24, 48, 37, 0.045);
+        }
+        .checkout-card h5,
+        .checkout-card h6 {
+            color: var(--ink);
+            letter-spacing: -0.02em;
+        }
+        .item-thumb {
+            width: 76px;
+            height: 76px;
+            flex: 0 0 76px;
+            background-color: #ffffff;
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 7px;
+        }
+        .item-thumb img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+        .quantity-control {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            color: var(--muted);
+            font-size: 0.8rem;
+            margin-top: 12px;
+        }
+        .quantity-stepper {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            height: 36px;
+            padding: 2px;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            background: #fff;
+        }
+        .quantity-stepper button {
+            width: 32px;
+            height: 30px;
+            flex: 0 0 32px;
+            border: 0;
+            border-radius: 7px;
+            background: transparent;
+            color: #46564e;
+            font-size: 1.1rem;
+            line-height: 1;
+            transition: background-color 0.15s ease, transform 0.15s ease;
+        }
+        .quantity-stepper button:not(:disabled):hover {
+            background: #eff5f1;
+        }
+        .quantity-stepper button:disabled {
+            cursor: not-allowed;
+            opacity: 0.4;
+        }
+        .quantity-value {
+            min-width: 26px;
+            text-align: center;
+            color: var(--ink);
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+        .checkout-line-item {
+            display: grid !important;
+            grid-template-columns: minmax(0, 1fr) auto 30px;
+            align-items: center;
+            gap: 16px;
+            padding: 16px !important;
+            background: #fbfcfb !important;
+            border: 1px solid var(--line);
+            border-radius: 14px !important;
+        }
+        .checkout-item-info {
+            min-width: 0;
+        }
+        .checkout-item-info > div:last-child {
+            min-width: 0;
+        }
+        .checkout-item-name {
+            color: var(--ink);
+            font-size: 1rem;
+            max-width: 250px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .checkout-item-price {
+            color: var(--ink);
+            font-size: 1.25rem !important;
+            white-space: nowrap;
+        }
+        .checkout-item-each {
+            white-space: nowrap;
+        }
+        .remove-cart-item {
+            color: #a0aaa4;
+            align-self: center;
+            justify-self: center;
+            font-size: 1rem;
+            padding: 6px !important;
+        }
+        .remove-cart-item:hover {
+            color: #c64040;
+            background: #fff1f0;
+        }
+        .form-control,
+        .input-group-text {
+            border-color: var(--line);
+        }
+        .form-control:focus {
+            border-color: #8bc4a7;
+            box-shadow: 0 0 0 0.2rem rgba(20, 122, 82, 0.1);
+        }
+        .payment-radio-card input {
+            accent-color: var(--brand-green);
+        }
+        .input-group .btn-dark {
+            background-color: #26352d;
+            border-color: #26352d;
+        }
+        @media (max-width: 575.98px) {
+            .checkout-card {
+                padding: 20px;
+            }
+            .checkout-line-item {
+                grid-template-columns: minmax(0, 1fr) auto;
+                gap: 10px;
+                padding: 12px !important;
+            }
+            .item-thumb {
+                width: 64px;
+                height: 64px;
+                flex-basis: 64px;
+            }
+            .checkout-item-name {
+                font-size: 0.9rem;
+                max-width: 150px;
+            }
+            .checkout-item-price {
+                font-size: 1rem !important;
+            }
+            .quantity-control {
+                gap: 8px;
+                font-size: 0.72rem;
+            }
+            .remove-cart-item {
+                grid-column: 2;
+                grid-row: 2;
+            }
+        }
+        .payment-radio-card {
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 13px 15px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            cursor: pointer;
+            color: var(--ink);
+            transition: border-color 0.2s, background-color 0.2s;
+        }
+        .payment-radio-card:has(input:checked), .payment-radio-card:hover, .payment-radio-card:focus-within {
+            border-color: #80b99c;
+            background-color: #f2f8f4;
+        }
+        .btn-confirm-order {
+            background-color: var(--brand-green);
+            color: #ffffff;
+            font-weight: 700;
+            padding: 14px 28px;
+            border-radius: 12px;
+            border: none;
+            width: 100%;
+            font-size: 1rem;
+            transition: all 0.2s;
+        }
+        .btn-confirm-order:hover {
+            background-color: var(--brand-green-hover);
+            color: #ffffff;
+            box-shadow: 0 6px 16px rgba(20, 122, 82, 0.18);
+        }
+    </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar navbar-expand-lg bg-white border-bottom py-3">
+    <div class="container">
+        <a class="navbar-brand fw-bold text-dark d-flex align-items-center gap-2" th:href="@{/shop}">
+            <i class="bi bi-cart3 text-success fs-4"></i>
+            <span>Shopcart</span>
+        </a>
+        <div class="checkout-item-info d-flex align-items-center gap-3">
+            <a th:href="@{/shop}" class="text-decoration-none text-muted small fw-semibold">
+                <i class="bi bi-arrow-left me-1"></i>Continue Shopping
+            </a>
+            <a th:if="${isAdmin}" th:href="@{/dashboard}" class="badge bg-dark px-3 py-2 text-decoration-none rounded-pill">
+                <i class="bi bi-grid-fill text-success me-1"></i>Finotive Admin
+            </a>
+        </div>
+    </div>
+</nav>
+
+<div class="container checkout-page my-5" id="checkoutContent" th:if="${!#lists.isEmpty(cart.items)}">
+    <form th:action="@{/checkout/place-order}" method="post">
+        <div class="row g-4">
+            
+            <!-- Left Column: Review Item And Shipping & Delivery Information (Matching Image 2) -->
+            <div class="col-lg-7">
+                
+                <!-- Review Item And Shipping -->
+                <div class="checkout-card shadow-sm">
+                    <h5 class="fw-bold mb-4">Review Item And Shipping</h5>
+                    
+                    <div class="d-flex flex-column gap-3">
+                        <div class="checkout-line-item d-flex align-items-center justify-content-between p-3 rounded-3 bg-light" th:each="item : ${cart.items}" th:attr="data-product-id=${item.productId},data-max-stock=${item.stock}">
+                            <div class="checkout-item-info d-flex align-items-center gap-3">
+                                <div class="item-thumb">
+                                    <img th:src="${item.imageUrl}" th:alt="${item.productName}">
+                                </div>
+                                <div>
+                                    <h6 class="checkout-item-name fw-bold mb-1" th:text="${item.productName}">Airpods-Max</h6>
+                                    <div class="text-muted small">
+                                        <span th:if="${item.auctionId != null}" class="badge bg-success bg-opacity-10 text-success me-1">Auction Win</span>
+                                        <span th:text="${item.color}">Color: Pink</span>
+                                    </div>
+                                    <div class="quantity-control" th:if="${item.auctionId == null}">
+                                        <span>Quantity</span>
+                                        <div class="quantity-stepper">
+                                            <button type="button" class="quantity-step" data-step="-1"
+                                                    th:disabled="${item.quantity <= 1}"
+                                                    th:attr="aria-label='Decrease quantity for ' + ${item.productName}">−</button>
+                                            <span class="quantity-value" th:text="${item.quantity}">1</span>
+                                            <button type="button" class="quantity-step" data-step="1"
+                                                    th:disabled="${item.quantity >= 99 or item.quantity >= item.stock}"
+                                                    th:attr="aria-label='Increase quantity for ' + ${item.productName}">+</button>
+                                        </div>
+                                    </div>
+                                    <div class="quantity-control" th:if="${item.auctionId != null}">
+                                        <span>Quantity: <strong class="quantity-value">1</strong> (Winning bid)</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="text-end align-self-center">
+                                <div class="checkout-item-price fw-bold">$<span class="item-subtotal" th:text="${#numbers.formatDecimal(item.subtotal, 1, 'COMMA', 2, 'POINT')}">549.00</span></div>
+                                <div class="checkout-item-each text-muted small" th:text="'$' + ${item.price} + ' each'">$549.00 each</div>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-danger border-0 remove-cart-item"
+                                    th:attr="aria-label='Remove ' + ${item.productName}"
+                                    title="Remove item">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Delivery Information (Matching Image 2) -->
+                <div class="checkout-card shadow-sm" id="deliveryInfoCard">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h5 class="fw-bold mb-0">Delivery Information</h5>
+                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 btn-edit-delivery">Edit Information</button>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-muted" for="checkoutCustomerName">Full Name</label>
+                            <input id="checkoutCustomerName" type="text" name="customerName" class="form-control rounded-3" th:value="${customerName}" autocomplete="name" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-muted">Email Address</label>
+                            <input type="email" name="email" class="form-control rounded-3" th:value="${email}" autocomplete="email" required>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-bold text-muted">Street Address</label>
+                            <input type="text" name="address" class="form-control rounded-3" th:value="${address}" autocomplete="street-address" required>
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label small fw-bold text-muted">City</label>
+                            <input type="text" name="city" class="form-control rounded-3" th:value="${city}" autocomplete="address-level2" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-bold text-muted">Zip Code</label>
+                            <input type="text" name="zipCode" class="form-control rounded-3" th:value="${zipCode}" autocomplete="postal-code" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold text-muted">Mobile Number</label>
+                            <input type="tel" name="phoneNumber" class="form-control rounded-3" th:value="${phoneNumber}" autocomplete="tel" required>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Right Column: Order Summery & Payment Details (Matching Image 2) -->
+            <div class="col-lg-5">
+                
+                <div class="checkout-card shadow-sm">
+                    <h5 class="fw-bold mb-4">Order Summary</h5>
+
+                    <h6 class="fw-bold mb-3">Payment Details</h6>
+                    <div class="alert alert-danger py-2" role="alert" th:if="${checkoutError}" th:text="${checkoutError}"></div>
+                    <div class="alert alert-info py-2" role="status" th:if="${param.paymentCancelled}">
+                        Payment was cancelled. Your items are still in your cart.
+                    </div>
+                    <div class="alert alert-warning py-2" role="status" th:if="${pendingPayment}">
+                        A payment is still pending for this cart.
+                        <a class="alert-link" th:href="${pendingPaymentCancelUrl}">Cancel the pending payment</a>
+                        before placing another order.
+                    </div>
+
+                    <label class="payment-radio-card">
+                        <div class="d-flex align-items-center gap-2">
+                            <input type="radio" name="paymentMethod" value="COD" checked>
+                            <span class="fw-semibold small">Cash on Delivery</span>
+                        </div>
+                        <i class="bi bi-cash-stack text-muted"></i>
+                    </label>
+
+                    <label class="payment-radio-card">
+                        <div class="d-flex align-items-center gap-2">
+                            <input type="radio" name="paymentMethod" value="PAYWAY" th:disabled="${!payWayEnabled}">
+                            <span class="fw-semibold small">ABA PayWay</span>
+                        </div>
+                        <span class="text-muted small" th:if="${!payWayEnabled}">Not configured</span>
+                    </label>
+
+                    <label class="payment-radio-card">
+                        <div class="d-flex align-items-center gap-2">
+                            <input type="radio" name="paymentMethod" value="STRIPE" th:disabled="${!stripeEnabled}">
+                            <span class="fw-semibold small">Card payment via Stripe</span>
+                        </div>
+                        <span class="text-muted small" th:if="${!stripeEnabled}">Not configured</span>
+                    </label>
+
+                    <label class="payment-radio-card">
+                        <div class="d-flex align-items-center gap-2">
+                            <input type="radio" name="paymentMethod" value="PAYPAL" th:disabled="${!paypalEnabled}">
+                            <span class="fw-semibold small">PayPal</span>
+                        </div>
+                        <span class="text-muted small" th:if="${!paypalEnabled}">Not configured</span>
+                    </label>
+
+                    <hr class="my-4">
+
+                    <!-- Totals -->
+                    <div class="d-flex justify-content-between mb-2 small text-muted">
+                        <span>Subtotal</span>
+                        <span>$<span id="checkout-subtotal" th:text="${#numbers.formatDecimal(cart.subtotal, 1, 'COMMA', 2, 'POINT')}">549.00</span></span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2 small text-muted">
+                        <span>Shipping</span>
+                        <span class="text-success fw-bold">FREE</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-4 fs-5 fw-bold text-dark border-top pt-2">
+                        <span>Total</span>
+                        <span class="text-success">$<span id="checkout-total" th:text="${#numbers.formatDecimal(cart.total, 1, 'COMMA', 2, 'POINT')}">549.00</span></span>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <button type="submit" class="btn-confirm-order" th:disabled="${pendingPayment}">
+                        Place Order & Pay
+                    </button>
+                    
+                    <div class="text-center mt-3 text-muted small">
+                        <i class="bi bi-shield-lock-fill text-success me-1"></i>
+                        Payment is verified by the selected provider before it is marked paid.
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    </form>
+</div>
+
+<div class="container my-5" id="emptyCheckout" th:if="${#lists.isEmpty(cart.items)}">
+    <div class="checkout-card shadow-sm text-center py-5">
+        <i class="bi bi-cart-x fs-1 text-muted"></i>
+        <h4 class="fw-bold mt-3">Your cart is empty</h4>
+        <p class="text-muted">Remove items you no longer want, or continue shopping.</p>
+        <a th:href="@{/shop}" class="btn btn-success rounded-pill px-4">Continue Shopping</a>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+document.querySelectorAll('.remove-cart-item').forEach(function(button) {
+    button.addEventListener('click', async function() {
+        const row = button.closest('.checkout-line-item');
+        const productId = row.dataset.productId;
+        button.disabled = true;
+
+        try {
+            const response = await fetch('/cart/remove/' + encodeURIComponent(productId), {
+                method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            if (!response.ok) throw new Error('HTTP error ' + response.status);
+
+            const cart = await response.json();
+            row.remove();
+            document.getElementById('checkout-subtotal').textContent = Number(cart.subtotal).toFixed(2);
+            document.getElementById('checkout-total').textContent = Number(cart.total).toFixed(2);
+
+            if (cart.empty) {
+                document.getElementById('checkoutContent').outerHTML =
+                    '<div class="container my-5" id="emptyCheckout"><div class="checkout-card shadow-sm text-center py-5">' +
+                    '<i class="bi bi-cart-x fs-1 text-muted"></i><h4 class="fw-bold mt-3">Your cart is empty</h4>' +
+                    '<p class="text-muted">Remove items you no longer want, or continue shopping.</p>' +
+                    '<a href="/shop" class="btn btn-success rounded-pill px-4">Continue Shopping</a></div></div>';
+            }
+        } catch (error) {
+            console.error('Could not remove cart item:', error);
+            button.disabled = false;
+        }
+    });
+});
+
+document.querySelectorAll('.quantity-step').forEach(function(button) {
+    button.addEventListener('click', async function() {
+        const row = button.closest('.checkout-line-item');
+        const quantityValue = row.querySelector('.quantity-value');
+        const quantityButtons = row.querySelectorAll('.quantity-step');
+        const productId = row.dataset.productId;
+        const quantity = Number(quantityValue.textContent) + Number(button.dataset.step);
+        if (quantity < 1 || quantity > 99 || quantity > Number(row.dataset.maxStock)) return;
+
+        quantityButtons.forEach(function(control) { control.disabled = true; });
+        try {
+            const response = await fetch('/cart/update', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: new URLSearchParams({ productId: productId, quantity: quantity })
+            });
+            if (!response.ok) throw new Error('HTTP error ' + response.status);
+
+            const cart = await response.json();
+            quantityValue.textContent = cart.quantity;
+            quantityButtons[0].disabled = cart.quantity <= 1;
+            quantityButtons[1].disabled = cart.quantity >= 99 || cart.quantity >= cart.stock;
+            row.querySelector('.item-subtotal').textContent = formatMoney(cart.itemSubtotal);
+            document.getElementById('checkout-subtotal').textContent = formatMoney(cart.subtotal);
+            document.getElementById('checkout-total').textContent = formatMoney(cart.total);
+        } catch (error) {
+            console.error('Could not update cart quantity:', error);
+            window.alert('Could not update quantity. Please try again.');
+        } finally {
+            const currentQuantity = Number(quantityValue.textContent);
+            quantityButtons[0].disabled = currentQuantity <= 1;
+            quantityButtons[1].disabled = currentQuantity >= 99
+                || currentQuantity >= Number(row.dataset.maxStock);
+        }
+    });
+});
+
+function formatMoney(value) {
+    return Number(value).toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    });
+}
+
+document.querySelectorAll('.btn-edit-delivery').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+        const nameInput = document.getElementById('checkoutCustomerName');
+        const card = document.getElementById('deliveryInfoCard');
+        if (card) {
+            card.style.transition = 'box-shadow 0.2s ease, border-color 0.2s ease';
+            card.style.borderColor = '#147a52';
+            setTimeout(function() { card.style.borderColor = ''; }, 1200);
+        }
+        if (nameInput) {
+            nameInput.focus();
+            nameInput.select();
+        }
+    });
+});
+</script>
+</body>
+</html>

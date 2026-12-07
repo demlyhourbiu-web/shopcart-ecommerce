@@ -1,0 +1,377 @@
+{
+  "info": {
+    "name": "Shopcart E-Commerce REST API",
+    "description": "Complete Postman collection for Shopcart Spring Boot E-Commerce & Auction REST APIs. Run Register or Login first so Postman stores the JSESSIONID cookie for authenticated/admin endpoints.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "categoryId", "value": "1" },
+    { "key": "productId", "value": "1" },
+    { "key": "customerId", "value": "1" },
+    { "key": "orderId", "value": "1" },
+    { "key": "paymentId", "value": "1" },
+    { "key": "auctionId", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "1. Authentication",
+      "item": [
+        {
+          "name": "Register User",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"buyer1\",\n  \"email\": \"buyer1@example.com\",\n  \"password\": \"SecurePass123!\",\n  \"fullName\": \"Buyer One\",\n  \"phoneNumber\": \"012345678\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/register"
+          }
+        },
+        {
+          "name": "Login User / Admin",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"AdminPassword123456!\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Categories",
+      "item": [
+        {
+          "name": "Get All Categories",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/categories" }
+        },
+        {
+          "name": "Get Category By ID",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/categories/{{categoryId}}" }
+        },
+        {
+          "name": "Create Category (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Smartwatch\",\n  \"icon\": \"bi-smartwatch\"\n}"
+            },
+            "url": "{{baseUrl}}/api/categories"
+          }
+        },
+        {
+          "name": "Update Category (Admin)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Wearables\",\n  \"icon\": \"bi-smartwatch\"\n}"
+            },
+            "url": "{{baseUrl}}/api/categories/{{categoryId}}"
+          }
+        },
+        {
+          "name": "Delete Category (Admin)",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/categories/{{categoryId}}" }
+        }
+      ]
+    },
+    {
+      "name": "3. Products",
+      "item": [
+        {
+          "name": "Get All Products",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/products" }
+        },
+        {
+          "name": "Get Product By ID",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/products/{{productId}}" }
+        },
+        {
+          "name": "Search Products",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/products/search?keyword=phone",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "products", "search"],
+              "query": [{ "key": "keyword", "value": "phone" }]
+            }
+          }
+        },
+        {
+          "name": "Create Product (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"iPhone 16 Pro\",\n  \"description\": \"Flagship smartphone with titanium design\",\n  \"price\": 999.00,\n  \"quantity\": 20,\n  \"image\": \"https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=600\",\n  \"categoryId\": 1,\n  \"status\": true\n}"
+            },
+            "url": "{{baseUrl}}/api/products"
+          }
+        },
+        {
+          "name": "Update Product (Admin)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"iPhone 16 Pro Max\",\n  \"description\": \"Updated flagship smartphone\",\n  \"price\": 1099.00,\n  \"quantity\": 15,\n  \"categoryId\": 1,\n  \"status\": true\n}"
+            },
+            "url": "{{baseUrl}}/api/products/{{productId}}"
+          }
+        },
+        {
+          "name": "Delete Product (Admin)",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/products/{{productId}}" }
+        }
+      ]
+    },
+    {
+      "name": "4. Customers (Admin)",
+      "item": [
+        {
+          "name": "Get All Customers",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/customers" }
+        },
+        {
+          "name": "Get Customer By ID",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/customers/{{customerId}}" }
+        },
+        {
+          "name": "Create Customer",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Sokha Dara\",\n  \"email\": \"sokha@example.com\",\n  \"phoneNumber\": \"012889900\",\n  \"address\": \"Street 271\",\n  \"city\": \"Phnom Penh\"\n}"
+            },
+            "url": "{{baseUrl}}/api/customers"
+          }
+        },
+        {
+          "name": "Update Customer",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Sokha Dara Updated\",\n  \"email\": \"sokha@example.com\",\n  \"phoneNumber\": \"012889901\",\n  \"address\": \"Street 271, Toul Kork\",\n  \"city\": \"Phnom Penh\"\n}"
+            },
+            "url": "{{baseUrl}}/api/customers/{{customerId}}"
+          }
+        },
+        {
+          "name": "Delete Customer",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/customers/{{customerId}}" }
+        }
+      ]
+    },
+    {
+      "name": "5. Shopping Cart (Logged-in User)",
+      "item": [
+        {
+          "name": "Get Cart",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/cart" }
+        },
+        {
+          "name": "Add Item to Cart",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": 1,\n  \"quantity\": 2\n}"
+            },
+            "url": "{{baseUrl}}/api/cart/items"
+          }
+        },
+        {
+          "name": "Update Cart Item Quantity",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 3\n}"
+            },
+            "url": "{{baseUrl}}/api/cart/items/{{productId}}"
+          }
+        },
+        {
+          "name": "Remove Item from Cart",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/cart/items/{{productId}}" }
+        },
+        {
+          "name": "Clear Cart",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/cart" }
+        }
+      ]
+    },
+    {
+      "name": "6. Orders",
+      "item": [
+        {
+          "name": "Get All Orders (Admin)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/orders" }
+        },
+        {
+          "name": "Get Order By ID (Admin)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/orders/{{orderId}}" }
+        },
+        {
+          "name": "Create Order (Logged-in User)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerName\": \"Sokha Dara\",\n  \"email\": \"sokha@example.com\",\n  \"phoneNumber\": \"012889900\",\n  \"address\": \"Street 271\",\n  \"city\": \"Phnom Penh\",\n  \"zipCode\": \"12000\",\n  \"items\": [\n    {\n      \"productId\": 1,\n      \"quantity\": 1\n    }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/orders"
+          }
+        },
+        {
+          "name": "Update Order Status (Admin)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"PROCESSING\"\n}"
+            },
+            "url": "{{baseUrl}}/api/orders/{{orderId}}/status"
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Payments (Admin)",
+      "item": [
+        {
+          "name": "Get All Payments",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/payments" }
+        },
+        {
+          "name": "Get Payment By ID",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/payments/{{paymentId}}" }
+        },
+        {
+          "name": "Get Payments For Order",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/payments/order/{{orderId}}" }
+        },
+        {
+          "name": "Record Payment (COD)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": 1,\n  \"provider\": \"COD\",\n  \"reference\": \"COD-RECEIPT-001\",\n  \"amount\": 89.00,\n  \"status\": \"PAID\"\n}"
+            },
+            "url": "{{baseUrl}}/api/payments"
+          }
+        },
+        {
+          "name": "Update Payment Status",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"PAID\"\n}"
+            },
+            "url": "{{baseUrl}}/api/payments/{{paymentId}}/status"
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Auctions, Bids & Winners",
+      "item": [
+        {
+          "name": "Get All Auctions",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/auctions" }
+        },
+        {
+          "name": "Get Auction By ID",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/auctions/{{auctionId}}" }
+        },
+        {
+          "name": "Create Auction (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": 1,\n  \"startingPrice\": 25.00,\n  \"startsAt\": \"2026-12-01T11:00:00\",\n  \"endsAt\": \"2026-12-31T11:00:00\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auctions"
+          }
+        },
+        {
+          "name": "Update Auction (Admin)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": 1,\n  \"startingPrice\": 30.00,\n  \"startsAt\": \"2026-12-02T11:00:00\",\n  \"endsAt\": \"2026-12-31T11:00:00\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auctions/{{auctionId}}"
+          }
+        },
+        {
+          "name": "Delete Auction (Admin)",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/auctions/{{auctionId}}" }
+        },
+        {
+          "name": "Close Auction (Admin)",
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/auctions/{{auctionId}}/close" }
+        },
+        {
+          "name": "Get Auction Bids",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/auctions/{{auctionId}}/bids" }
+        },
+        {
+          "name": "Place Bid (Logged-in User)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 50.00\n}"
+            },
+            "url": "{{baseUrl}}/api/auctions/{{auctionId}}/bids"
+          }
+        },
+        {
+          "name": "Get All Auction Winners",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/auction-winners" }
+        },
+        {
+          "name": "Get Winner For Auction",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/auction-winners/{{auctionId}}" }
+        }
+      ]
+    }
+  ]
+}

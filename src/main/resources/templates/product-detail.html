@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${product.name} + ' - Shopcart'">Product Detail - Shopcart</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --brand-green: #003d29;
+            --brand-green-hover: #00291b;
+        }
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            color: #191c1f;
+            background-color: #ffffff;
+        }
+        .main-img-wrap {
+            background-color: #f6f7f9;
+            border-radius: 20px;
+            padding: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 440px;
+        }
+        .main-img-wrap img {
+            max-height: 340px;
+            max-width: 100%;
+            object-fit: contain;
+        }
+        .thumb-box {
+            width: 70px;
+            height: 70px;
+            border-radius: 12px;
+            background-color: #f6f7f9;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid transparent;
+            cursor: pointer;
+            padding: 8px;
+        }
+        .thumb-box.active {
+            border-color: var(--brand-green);
+        }
+        .thumb-box img {
+            max-height: 100%;
+            max-width: 100%;
+            object-fit: contain;
+        }
+        .color-dot {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid #ffffff;
+            outline: 2px solid transparent;
+            transition: outline-color 0.2s;
+        }
+        .color-dot.active, .color-dot:hover {
+            outline-color: var(--brand-green);
+        }
+        .qty-btn {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            border: 1px solid #d0d5dd;
+            background: #fff;
+            font-weight: 700;
+        }
+        .btn-buy-now {
+            background-color: var(--brand-green);
+            color: #fff;
+            font-weight: 700;
+            border-radius: 50px;
+            padding: 12px 30px;
+            border: none;
+        }
+        .btn-buy-now:hover {
+            background-color: var(--brand-green-hover);
+            color: #fff;
+        }
+        .btn-add-cart-outline {
+            border: 2px solid var(--brand-green);
+            color: var(--brand-green);
+            background: transparent;
+            font-weight: 700;
+            border-radius: 50px;
+            padding: 12px 30px;
+        }
+        .btn-add-cart-outline:hover {
+            background-color: var(--brand-green);
+            color: #fff;
+        }
+        .info-card {
+            border: 1px solid #eaecf0;
+            border-radius: 12px;
+            padding: 16px;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Top Navigation -->
+<nav class="navbar navbar-expand-lg border-bottom py-3">
+    <div class="container">
+        <a class="navbar-brand fw-bold text-dark d-flex align-items-center gap-2" th:href="@{/shop}">
+            <i class="bi bi-cart3 text-success fs-4"></i>
+            <span>Shopcart</span>
+        </a>
+        <div class="d-flex align-items-center gap-3">
+            <a th:href="@{/shop}" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i>Back to Shop
+            </a>
+            <a th:href="@{/checkout}" class="btn btn-sm btn-success rounded-pill px-3">
+                <i class="bi bi-cart me-1"></i>Cart (<span th:text="${cartCount != null ? cartCount : 0}">0</span>)
+            </a>
+        </div>
+    </div>
+</nav>
+
+<div class="container my-5">
+    <!-- Breadcrumb -->
+    <nav class="small mb-4 text-muted">
+        <a th:href="@{/shop}" class="text-decoration-none text-muted">Products</a> /
+        <span th:text="${product.category}">Headphone</span> /
+        <span class="text-dark fw-semibold" th:text="${product.name}">AirPods Max</span>
+    </nav>
+
+    <div class="row g-5">
+        <!-- Left: Image Gallery (Matching Image 2 Product Detail) -->
+        <div class="col-lg-6">
+            <div class="main-img-wrap mb-3 shadow-sm">
+                <img id="mainImage" th:src="${product.imageUrl}" th:alt="${product.name}">
+            </div>
+            <!-- Thumbnails -->
+            <div class="d-flex gap-3 justify-content-center">
+                <div class="thumb-box active" onclick="setMainImg(this, '[[${product.imageUrl}]]')">
+                    <img th:src="${product.imageUrl}" alt="View 1">
+                </div>
+                <div class="thumb-box" onclick="setMainImg(this, 'https://images.unsplash.com/photo-1546435770-a3e426bf472b?w=600&auto=format&fit=crop&q=80')">
+                    <img src="https://images.unsplash.com/photo-1546435770-a3e426bf472b?w=600&auto=format&fit=crop&q=80" alt="View 2">
+                </div>
+                <div class="thumb-box" onclick="setMainImg(this, 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=600&auto=format&fit=crop&q=80')">
+                    <img src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=600&auto=format&fit=crop&q=80" alt="View 3">
+                </div>
+                <div class="thumb-box" onclick="setMainImg(this, 'https://images.unsplash.com/photo-1583394838336-acd977736f90?w=600&auto=format&fit=crop&q=80')">
+                    <img src="https://images.unsplash.com/photo-1583394838336-acd977736f90?w=600&auto=format&fit=crop&q=80" alt="View 4">
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Product Information & Purchase -->
+        <div class="col-lg-6">
+            <h2 class="fw-bold mb-2" th:text="${product.name}">AirPods Max</h2>
+            <p class="text-muted" th:text="${product.description}">A perfect balance of high-fidelity audio and the effortless magic of AirPods.</p>
+
+            <div class="d-flex align-items-center gap-2 mb-3">
+                <span class="text-success fw-bold"
+                      th:if="${product.reviewsCount != null and product.reviewsCount > 0}"
+                      th:text="${#numbers.formatDecimal(product.rating, 1, 1)} + ' ★'">5.0 ★</span>
+                <span class="text-muted small"
+                      th:text="${product.reviewsCount != null and product.reviewsCount > 0 ? '(' + product.reviewsCount + ' reviews)' : 'No reviews yet'}">(121 reviews)</span>
+                <span class="badge bg-light text-dark border ms-2" th:text="${product.stock} + ' in stock'">30 in stock</span>
+            </div>
+
+            <hr class="my-3">
+
+            <!-- Pricing (Matching $549.00 or $99.99/month) -->
+            <div class="mb-4">
+                <div class="display-6 fw-bold text-dark">
+                    $<span th:text="${#numbers.formatDecimal(product.price, 1, 'COMMA', 2, 'POINT')}">549.00</span>
+                </div>
+            </div>
+
+            <hr class="my-3">
+
+            <!-- Form for Purchase / Add to Cart -->
+            <form th:action="@{/cart/add}" method="post">
+                <input type="hidden" name="productId" th:value="${product.id}">
+
+                <!-- Choose a Color -->
+                <div class="mb-4">
+                    <label class="form-label fw-bold small text-uppercase text-muted">Choose a Color</label>
+                    <div class="d-flex gap-3 align-items-center">
+                        <label class="d-flex align-items-center gap-1 cursor-pointer">
+                            <input type="radio" name="color" value="Rose Pink" checked class="d-none">
+                            <span class="color-dot active" style="background-color: #f472b6;" title="Rose Pink"></span>
+                        </label>
+                        <label class="d-flex align-items-center gap-1 cursor-pointer">
+                            <input type="radio" name="color" value="Sky Blue" class="d-none">
+                            <span class="color-dot" style="background-color: #38bdf8;" title="Sky Blue"></span>
+                        </label>
+                        <label class="d-flex align-items-center gap-1 cursor-pointer">
+                            <input type="radio" name="color" value="Space Gray" class="d-none">
+                            <span class="color-dot" style="background-color: #475569;" title="Space Gray"></span>
+                        </label>
+                        <label class="d-flex align-items-center gap-1 cursor-pointer">
+                            <input type="radio" name="color" value="Silver" class="d-none">
+                            <span class="color-dot" style="background-color: #e2e8f0;" title="Silver"></span>
+                        </label>
+                        <label class="d-flex align-items-center gap-1 cursor-pointer">
+                            <input type="radio" name="color" value="Mint Green" class="d-none">
+                            <span class="color-dot" style="background-color: #34d399;" title="Mint Green"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Quantity Selector -->
+                <div class="mb-4">
+                    <label class="form-label fw-bold small text-uppercase text-muted">Quantity</label>
+                    <div class="d-flex align-items-center gap-3">
+                        <button type="button" class="qty-btn" onclick="decrementQty()" th:disabled="${product.stock <= 0}">-</button>
+                        <input type="number" id="qtyInput" name="quantity" value="1" min="1"
+                               th:attr="max=${product.stock > 99 ? 99 : product.stock}"
+                               class="form-control text-center fw-bold" style="width: 70px;" required>
+                        <button type="button" class="qty-btn" onclick="incrementQty()" th:disabled="${product.stock <= 0}">+</button>
+                        <span class="text-danger small ms-2" th:if="${product.stock <= 12 and product.stock > 0}">
+                            <i class="bi bi-clock me-1"></i><span th:text="'Only ' + ${product.stock} + ' left'">Only 12 left</span>
+                        </span>
+                        <span class="text-muted small ms-2" th:if="${product.stock == 0}">Out of stock</span>
+                    </div>
+                </div>
+
+                <!-- Action Buttons: Buy Now & Add to Cart -->
+                <div class="d-flex gap-3 mb-4">
+                    <button type="submit" name="redirect" value="checkout" class="btn-buy-now flex-grow-1" th:disabled="${product.stock <= 0}">
+                        Buy Now
+                    </button>
+                    <button type="submit" name="redirect" value="cart" class="btn-add-cart-outline flex-grow-1" th:disabled="${product.stock <= 0}">
+                        Add to Cart
+                    </button>
+                </div>
+            </form>
+
+            <!-- Delivery & Return Policy (Matching Image 2) -->
+            <div class="d-flex flex-column gap-3">
+                <div class="info-card d-flex gap-3 align-items-center">
+                    <i class="bi bi-truck fs-3 text-warning"></i>
+                    <div>
+                        <div class="fw-bold">Free Delivery</div>
+                        <div class="text-muted small">Enter your Postal Code for Delivery Availability.</div>
+                    </div>
+                </div>
+                <div class="info-card d-flex gap-3 align-items-center">
+                    <i class="bi bi-arrow-counterclockwise fs-3 text-warning"></i>
+                    <div>
+                        <div class="fw-bold">Return Delivery</div>
+                        <div class="text-muted small">Free 30days Delivery Returns. Details.</div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Customer Reviews -->
+    <div class="mt-5 pt-5 border-top">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+            <h4 class="fw-bold mb-0">Customer Reviews (<span th:text="${reviews != null ? #lists.size(reviews) : 0}">0</span>)</h4>
+            <span class="text-success fw-bold"
+                  th:if="${product.reviewsCount != null and product.reviewsCount > 0}"
+                  th:text="${#numbers.formatDecimal(product.rating, 1, 1) + ' ★ average'}">5.0 ★ average</span>
+        </div>
+
+        <div th:if="${reviewSuccess}" class="alert alert-success rounded-4 mb-3" role="status" th:text="${reviewSuccess}"></div>
+        <div th:if="${reviewError}" class="alert alert-danger rounded-4 mb-3" role="alert" th:text="${reviewError}"></div>
+
+        <div class="row g-4">
+            <div class="col-lg-5">
+                <div class="info-card bg-light bg-opacity-50">
+                    <h6 class="fw-bold mb-3">Write a Review</h6>
+                    <div th:if="${!loggedIn}" class="text-muted small">
+                        <p class="mb-2">Sign in to share your rating and feedback for this product.</p>
+                        <a th:href="@{/login}" class="btn btn-sm btn-outline-success rounded-pill px-3">Sign In to Review</a>
+                    </div>
+                    <form th:if="${loggedIn}" th:action="@{'/shop/product/' + ${product.id} + '/review'}" method="post" class="d-grid gap-3">
+                        <div>
+                            <label class="form-label small fw-semibold text-muted" for="reviewRating">Rating</label>
+                            <select id="reviewRating" name="rating" class="form-select rounded-3" required>
+                                <option value="5">5 ★ — Excellent</option>
+                                <option value="4">4 ★ — Very Good</option>
+                                <option value="3">3 ★ — Good</option>
+                                <option value="2">2 ★ — Fair</option>
+                                <option value="1">1 ★ — Poor</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="form-label small fw-semibold text-muted" for="reviewComment">Your Review</label>
+                            <textarea id="reviewComment" name="comment" rows="3" maxlength="1000"
+                                      class="form-control rounded-3" placeholder="Share your experience with this product..." required></textarea>
+                        </div>
+                        <button type="submit" class="btn-buy-now py-2">Submit Review</button>
+                    </form>
+                </div>
+            </div>
+            <div class="col-lg-7">
+                <div th:if="${reviews == null or #lists.isEmpty(reviews)}" class="info-card text-muted text-center py-4">
+                    No customer reviews yet. Be the first to review this product!
+                </div>
+                <div class="d-flex flex-column gap-3" th:unless="${reviews == null or #lists.isEmpty(reviews)}">
+                    <div class="info-card" th:each="rev : ${reviews}">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <strong th:text="${rev.reviewerName}">Customer</strong>
+                            <span class="badge bg-success bg-opacity-10 text-success" th:text="${rev.rating + ' ★'}">5 ★</span>
+                        </div>
+                        <p class="mb-1 text-dark small" th:text="${rev.comment}">Great product!</p>
+                        <div class="text-muted" style="font-size: 0.75rem;"
+                             th:text="${#temporals.format(rev.createdAt, 'yyyy-MM-dd HH:mm')}">2026-12-04</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Related Products Mini List (Matching Image 2 bottom-right) -->
+    <div class="mt-5 pt-5 border-top">
+        <h4 class="fw-bold mb-4">You May Also Like</h4>
+        <div class="row g-3">
+            <div class="col-md-3" th:each="related : ${relatedProducts}">
+                <div class="card border-0 shadow-sm rounded-4 p-3 h-100">
+                    <img th:src="${related.imageUrl}" th:alt="${related.name}" class="img-fluid rounded-3 mb-2" style="height: 120px; object-fit: contain;">
+                    <h6 class="fw-bold text-truncate" th:text="${related.name}">Headphones</h6>
+                    <div class="d-flex justify-content-between align-items-center mt-auto">
+                        <span class="fw-bold text-success" th:text="'$' + ${related.price}">$89.00</span>
+                        <a th:href="@{'/shop/product/' + ${related.id}}" class="btn btn-sm btn-outline-dark rounded-pill">View</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function setMainImg(elem, url) {
+        document.getElementById('mainImage').src = url;
+        document.querySelectorAll('.thumb-box').forEach(el => el.classList.remove('active'));
+        elem.classList.add('active');
+    }
+    function incrementQty() {
+        let input = document.getElementById('qtyInput');
+        const maximum = Number(input.max);
+        input.value = Math.min(parseInt(input.value || 1) + 1, maximum);
+    }
+    function decrementQty() {
+        let input = document.getElementById('qtyInput');
+        if (parseInt(input.value) > 1) {
+            input.value = parseInt(input.value) - 1;
+        }
+    }
+    document.querySelectorAll('.color-dot').forEach(function(dot) {
+        dot.addEventListener('click', function() {
+            const container = dot.closest('.d-flex');
+            if (container) {
+                container.querySelectorAll('.color-dot').forEach(function(other) {
+                    other.classList.remove('active');
+                });
+            }
+            dot.classList.add('active');
+        });
+    });
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

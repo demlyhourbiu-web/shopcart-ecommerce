@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Shopcart - Management</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: #f5f7fb; color: #1f2937; }
+        .layout { min-height: 100vh; display: flex; }
+        .sidebar { width: 250px; flex: 0 0 250px; background: #fff; border-right: 1px solid #e6eaf0; padding: 22px 14px; }
+        .brand { color: #07875d; font-weight: 800; font-size: 1.15rem; padding: 4px 12px 22px; }
+        .side-title { color: #98a2b3; font-size: .72rem; font-weight: 700; letter-spacing: .08em; margin: 18px 12px 8px; text-transform: uppercase; }
+        .nav-link { color: #667085; border-radius: 9px; padding: 9px 12px; font-size: .9rem; }
+        .nav-link:hover, .nav-link.active { background: #e9f7f1; color: #087f5b; }
+        .main { min-width: 0; flex: 1; padding: 30px clamp(16px, 4vw, 48px); }
+        .card { border-color: #e6eaf0; border-radius: 16px; box-shadow: 0 5px 18px rgba(16,24,40,.045); }
+        .table th { white-space: nowrap; color: #667085; font-size: .78rem; text-transform: uppercase; }
+        .table td { vertical-align: middle; }
+        .muted { color: #667085; }
+        @media (max-width: 800px) {
+            .layout { display: block; }
+            .sidebar { width: 100%; padding: 12px; }
+            .sidebar nav { display: flex; flex-wrap: wrap; gap: 4px; }
+            .side-title { width: 100%; }
+            .main { padding: 20px 14px 34px; }
+        }
+    </style>
+</head>
+<body>
+<div class="layout">
+    <aside class="sidebar">
+        <div class="brand"><i class="bi bi-bag-check me-2"></i>Shopcart Admin</div>
+        <div class="side-title">Store dashboard</div>
+        <nav class="nav flex-column">
+            <a class="nav-link" th:href="@{/dashboard}"><i class="bi bi-grid me-2"></i>Overview</a>
+            <a class="nav-link" th:href="@{/categories}"><i class="bi bi-tags me-2"></i>Categories</a>
+            <a class="nav-link" th:href="@{/products}"><i class="bi bi-box-seam me-2"></i>Products</a>
+            <a class="nav-link" th:href="@{/orders}"><i class="bi bi-receipt me-2"></i>Orders</a>
+            <a class="nav-link" th:href="@{/cart}" target="_blank"><i class="bi bi-cart3 me-2"></i>Shopping cart</a>
+        </nav>
+        <div class="side-title">Management modules</div>
+        <nav class="nav flex-column">
+            <a class="nav-link" th:href="@{/admin/modules/customers}" th:classappend="${module == 'customers'} ? ' active'"><i class="bi bi-people me-2"></i>Customers</a>
+            <a class="nav-link" th:href="@{/admin/modules/payments}" th:classappend="${module == 'payments'} ? ' active'"><i class="bi bi-credit-card me-2"></i>Payments</a>
+            <a class="nav-link" th:href="@{/admin/modules/auctions}" th:classappend="${module == 'auctions'} ? ' active'"><i class="bi bi-hammer me-2"></i>Auctions</a>
+            <a class="nav-link" th:href="@{/admin/modules/bids}" th:classappend="${module == 'bids'} ? ' active'"><i class="bi bi-currency-dollar me-2"></i>Bids</a>
+            <a class="nav-link" th:href="@{/admin/modules/winners}" th:classappend="${module == 'winners'} ? ' active'"><i class="bi bi-trophy me-2"></i>Auction winners</a>
+            <a class="nav-link" th:href="@{/admin/modules/rest-api}" th:classappend="${module == 'rest-api'} ? ' active'"><i class="bi bi-braces me-2"></i>REST API</a>
+        </nav>
+        <div class="mt-4 pt-3 border-top d-flex align-items-center justify-content-between">
+            <span class="small text-truncate" th:text="${user.fullName != null ? user.fullName : user.username}">Administrator</span>
+            <a class="btn btn-sm btn-outline-danger" th:href="@{/logout}" title="Sign out"><i class="bi bi-box-arrow-right"></i></a>
+        </div>
+    </aside>
+
+    <main class="main">
+        <header class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 pb-3 border-bottom">
+            <div>
+                <div class="small muted">Store management / <span th:text="${module}">module</span></div>
+                <h1 class="h3 fw-bold mb-0" th:text="${#strings.capitalize(module == 'rest-api' ? 'REST API' : module)}">Module</h1>
+            </div>
+            <a class="btn btn-outline-success rounded-pill" th:href="@{/shop}" target="_blank">
+                <i class="bi bi-shop me-1"></i>View store
+            </a>
+        </header>
+
+        <div id="moduleMessage" class="alert d-none" role="alert"></div>
+
+        <section th:if="${module == 'customers'}" class="card p-3 p-lg-4">
+            <div class="d-flex justify-content-between flex-wrap gap-2 mb-3">
+                <div>
+                    <h2 class="h5 fw-bold mb-1">Customer records</h2>
+                    <div class="small muted">Create, edit, and remove customer contact details.</div>
+                </div>
+                <button class="btn btn-success" type="button" id="resetCustomerForm"><i class="bi bi-plus-lg me-1"></i>New customer</button>
+            </div>
+            <form id="customerForm" class="row g-2 p-3 mb-4 bg-light rounded-3">
+                <input type="hidden" id="customerId">
+                <div class="col-md-4"><label class="form-label small">Full name</label><input id="customerName" class="form-control" maxlength="150" required></div>
+                <div class="col-md-4"><label class="form-label small">Email</label><input id="customerEmail" type="email" class="form-control" maxlength="150" required></div>
+                <div class="col-md-4"><label class="form-label small">Phone</label><input id="customerPhone" class="form-control" maxlength="50"></div>
+                <div class="col-md-5"><label class="form-label small">Address</label><input id="customerAddress" class="form-control" maxlength="255"></div>
+                <div class="col-md-3"><label class="form-label small">City</label><input id="customerCity" class="form-control" maxlength="100"></div>
+                <div class="col-md-4 d-flex align-items-end gap-2">
+                    <button class="btn btn-primary" type="submit" id="customerSubmit">Create customer</button>
+                    <button class="btn btn-outline-secondary" type="button" id="customerCancelEdit">Clear</button>
+                </div>
+            </form>
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>City</th><th>Actions</th></tr></thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(managedCustomers)}"><td colspan="5" class="text-center muted py-4">No customer records yet.</td></tr>
+                    <tr th:each="customer : ${managedCustomers}"
+                        th:attr="data-id=${customer.id},data-name=${customer.fullName},data-email=${customer.email},data-phone=${customer.phoneNumber},data-address=${customer.address},data-city=${customer.city}">
+                        <td th:text="${customer.fullName}">Customer</td><td th:text="${customer.email}">email</td>
+                        <td th:text="${customer.phoneNumber != null ? customer.phoneNumber : '-'}">-</td>
+                        <td th:text="${customer.city != null ? customer.city : '-'}">-</td>
+                        <td class="text-nowrap">
+                            <button type="button" class="btn btn-sm btn-outline-primary edit-customer"><i class="bi bi-pencil"></i></button>
+                            <button type="button" class="btn btn-sm btn-outline-danger delete-customer" th:attr="data-id=${customer.id}"><i class="bi bi-trash"></i></button>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section th:if="${module == 'payments'}" class="card p-3 p-lg-4">
+            <div class="mb-3">
+                <h2 class="h5 fw-bold mb-1">Payment records</h2>
+                <div class="small muted">Orders automatically receive a pending payment record. Record cash-on-delivery payments here; online payments are confirmed by their provider.</div>
+            </div>
+            <form id="paymentForm" class="row g-2 p-3 mb-4 bg-light rounded-3">
+                <div class="col-lg-4"><label class="form-label small">Order</label>
+                    <select id="paymentOrder" class="form-select" required>
+                        <option value="">Select an order</option>
+                        <option th:each="order : ${recentOrders}" th:unless="${order.status == 'CANCELLED'}"
+                                th:value="${order.id}" th:attr="data-provider=${order.paymentProvider},data-amount=${order.totalAmount}"
+                                th:text="${order.orderNumber + ' — ' + order.customerName + ' — $' + order.totalAmount}">Order</option>
+                    </select>
+                </div>
+                <div class="col-md-2"><label class="form-label small">Provider</label><input id="paymentProvider" class="form-control" readonly required></div>
+                <div class="col-md-2"><label class="form-label small">Amount</label><input id="paymentAmount" type="number" step="0.01" min="0.01" class="form-control" required></div>
+                <div class="col-md-2"><label class="form-label small">Reference</label><input id="paymentReference" class="form-control" maxlength="100"></div>
+                <div class="col-md-2"><label class="form-label small">Status</label>
+                    <select id="paymentRecordStatus" class="form-select"><option>PENDING</option><option>PAID</option><option>FAILED</option><option>REFUNDED</option></select>
+                </div>
+                <div class="col-12"><button class="btn btn-primary" type="submit">Record payment</button></div>
+            </form>
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead><tr><th>Order ID</th><th>Provider</th><th>Reference</th><th>Amount</th><th>Status</th><th>Update status</th></tr></thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(managedPayments)}"><td colspan="6" class="text-center muted py-4">No payment records yet.</td></tr>
+                    <tr th:each="payment : ${managedPayments}" th:attr="data-provider=${payment.provider}">
+                        <td th:text="${payment.orderId}">1</td><td th:text="${payment.provider}">COD</td>
+                        <td th:text="${payment.reference != null ? payment.reference : '-'}">-</td>
+                        <td th:text="${'$' + payment.amount}">$0.00</td>
+                        <td><span class="badge text-bg-light border" th:text="${payment.status}">PENDING</span></td>
+                        <td>
+                            <form class="paymentStatusForm d-flex gap-1" th:attr="data-id=${payment.id}">
+                                <select class="form-select form-select-sm paymentStatusSelect">
+                                    <option th:each="status : ${paymentStatuses}"
+                                            th:value="${status}" th:text="${status}" th:selected="${payment.status == status}">PENDING</option>
+                                </select>
+                                <button class="btn btn-sm btn-outline-primary" type="submit" title="Update status"><i class="bi bi-check-lg"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section th:if="${module == 'auctions'}" class="card p-3 p-lg-4">
+            <div class="mb-3">
+                <h2 class="h5 fw-bold mb-1">Product auctions</h2>
+                <div class="small muted">Create and manage scheduled auctions. Closing an auction awards the highest valid bid.</div>
+            </div>
+            <form id="auctionForm" class="row g-2 p-3 mb-4 bg-light rounded-3">
+                <input type="hidden" id="auctionId">
+                <div class="col-md-4"><label class="form-label small">Product</label>
+                    <select id="auctionProduct" class="form-select" required>
+                        <option value="">Select product</option>
+                        <option th:each="product : ${products}" th:value="${product.id}"
+                                th:text="${product.name + ' — $' + product.price}">Product</option>
+                    </select>
+                </div>
+                <div class="col-md-2"><label class="form-label small">Starting price</label><input id="auctionPrice" type="number" min="0.01" step="0.01" class="form-control" required></div>
+                <div class="col-md-3"><label class="form-label small">Starts at</label><input id="auctionStartsAt" type="datetime-local" class="form-control" required></div>
+                <div class="col-md-3"><label class="form-label small">Ends at</label><input id="auctionEndsAt" type="datetime-local" class="form-control" required></div>
+                <div class="col-12 d-flex gap-2"><button class="btn btn-primary" type="submit" id="auctionSubmit">Create auction</button><button class="btn btn-outline-secondary" id="auctionCancelEdit" type="button">Clear</button></div>
+            </form>
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead><tr><th>ID</th><th>Product</th><th>Starting</th><th>Current</th><th>Starts</th><th>Ends</th><th>Status</th><th>Actions</th></tr></thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(managedAuctions)}"><td colspan="8" class="text-center muted py-4">No auctions yet.</td></tr>
+                    <tr th:each="auction : ${managedAuctions}"
+                        th:attr="data-id=${auction.id},data-product-id=${auction.productId},data-starting=${auction.startingPrice},data-starts=${auction.startsAt},data-ends=${auction.endsAt}">
+                        <td th:text="${auction.id}">1</td><td th:text="${auction.productId}">1</td>
+                        <td th:text="${'$' + auction.startingPrice}">$0</td><td th:text="${'$' + auction.currentPrice}">$0</td>
+                        <td th:text="${auction.startsAt}">start</td>
+                        <td th:text="${auction.endsAt}">end</td>
+                        <td><span class="badge text-bg-light border" th:text="${auction.status}">ACTIVE</span></td>
+                        <td class="text-nowrap">
+                            <button type="button" class="btn btn-sm btn-outline-primary edit-auction" th:if="${auction.status == 'SCHEDULED'}"><i class="bi bi-pencil"></i></button>
+                            <button type="button" class="btn btn-sm btn-outline-success close-auction" th:if="${auction.status != 'ENDED'}" th:attr="data-id=${auction.id}"><i class="bi bi-check2-circle"></i> Close</button>
+                            <button type="button" class="btn btn-sm btn-outline-danger delete-auction" th:if="${auction.status == 'SCHEDULED'}" th:attr="data-id=${auction.id}"><i class="bi bi-trash"></i></button>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section th:if="${module == 'bids'}" class="card p-3 p-lg-4">
+            <div class="mb-3">
+                <h2 class="h5 fw-bold mb-1">Bidding management</h2>
+                <div class="small muted">Review all bids or place a bid on behalf of the signed-in administrator.</div>
+            </div>
+            <form id="bidForm" class="row g-2 p-3 mb-4 bg-light rounded-3">
+                <div class="col-md-6"><label class="form-label small">Auction</label>
+                    <select id="bidAuction" class="form-select" required>
+                        <option value="">Select an open auction</option>
+                        <option th:each="auction : ${managedAuctions}" th:if="${auction.status != 'ENDED'}"
+                                th:value="${auction.id}" th:text="${'Auction #' + auction.id + ' — current $' + auction.currentPrice}">Auction</option>
+                    </select>
+                </div>
+                <div class="col-md-3"><label class="form-label small">Bid amount</label><input id="bidAmount" type="number" step="0.01" min="0.01" class="form-control" required></div>
+                <div class="col-md-3 d-flex align-items-end"><button class="btn btn-primary" type="submit">Place bid</button></div>
+            </form>
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead><tr><th>Bid ID</th><th>Auction</th><th>Bidder user ID</th><th>Amount</th><th>Placed</th></tr></thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(managedBids)}"><td colspan="5" class="text-center muted py-4">No bids yet.</td></tr>
+                    <tr th:each="bid : ${managedBids}">
+                        <td th:text="${bid.id}">1</td><td th:text="${bid.auctionId}">1</td>
+                        <td th:text="${bid.userId}">1</td><td th:text="${'$' + bid.amount}">$0</td>
+                        <td th:text="${bid.createdAt}">date</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section th:if="${module == 'winners'}" class="card p-3 p-lg-4">
+            <div class="mb-3">
+                <h2 class="h5 fw-bold mb-1">Auction winners</h2>
+                <div class="small muted">Winner records are awarded automatically when an auction ends or an administrator closes it.</div>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead><tr><th>Auction</th><th>Winning bid</th><th>Winner user ID</th><th>Amount</th><th>Awarded at</th></tr></thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(managedWinners)}"><td colspan="5" class="text-center muted py-4">No winners have been recorded.</td></tr>
+                    <tr th:each="winner : ${managedWinners}">
+                        <td th:text="${winner.auctionId}">1</td><td th:text="${winner.bidId}">1</td>
+                        <td th:text="${winner.userId}">1</td><td th:text="${'$' + winner.amount}">$0</td>
+                        <td th:text="${winner.awardedAt}">date</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section th:if="${module == 'rest-api'}" class="card p-3 p-lg-4">
+            <div class="mb-3">
+                <h2 class="h5 fw-bold mb-1">REST API catalog</h2>
+                <div class="small muted">Use Postman with the browser's logged-in session cookie for protected endpoints. Full examples are in the project README.</div>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead><tr><th>Module</th><th>Endpoints</th><th>Access</th></tr></thead>
+                    <tbody>
+                    <tr><td>Authentication</td><td><code>POST /api/auth/register|login|logout</code></td><td>Public / current session</td></tr>
+                    <tr><td>Categories</td><td><code>GET, POST /api/categories</code>, <code>GET, PUT, DELETE /api/categories/{id}</code></td><td>Public reads; admin writes</td></tr>
+                    <tr><td>Products</td><td><code>GET, POST /api/products</code>, <code>GET, PUT, DELETE /api/products/{id}</code>, <code>GET /api/products/search?keyword=phone</code></td><td>Public reads; admin writes</td></tr>
+                    <tr><td>Customers</td><td><code>GET, POST /api/customers</code>, <code>GET, PUT, DELETE /api/customers/{id}</code></td><td>Admin</td></tr>
+                    <tr><td>Cart</td><td><code>GET, DELETE /api/cart</code>, <code>POST /api/cart/items</code>, <code>PUT, DELETE /api/cart/items/{productId}</code></td><td>Logged-in user</td></tr>
+                    <tr><td>Orders</td><td><code>GET, POST /api/orders</code>, <code>GET /api/orders/{id}</code>, <code>PUT /api/orders/{id}/status</code></td><td>Login to create; admin reads/updates</td></tr>
+                    <tr><td>Payments</td><td><code>GET, POST /api/payments</code>, <code>GET /api/payments/{id}</code>, <code>PUT /api/payments/{id}/status</code></td><td>Admin; provider verifies online payments</td></tr>
+                    <tr><td>Auctions</td><td><code>GET, POST /api/auctions</code>, <code>GET, PUT, DELETE /api/auctions/{id}</code>, <code>POST /api/auctions/{id}/close</code></td><td>Public reads; admin writes</td></tr>
+                    <tr><td>Bids</td><td><code>GET, POST /api/auctions/{id}/bids</code></td><td>Public reads; login to bid</td></tr>
+                    <tr><td>Auction winners</td><td><code>GET /api/auction-winners</code>, <code>GET /api/auction-winners/{auctionId}</code></td><td>Public</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <a class="btn btn-outline-primary" th:href="@{/api/products}" target="_blank">Try public product API</a>
+        </section>
+    </main>
+</div>
+<script>
+    const messageBox = document.getElementById('moduleMessage');
+    function showMessage(message, isError) {
+        messageBox.textContent = message;
+        messageBox.className = 'alert ' + (isError ? 'alert-danger' : 'alert-success');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    async function sendApi(url, method, body) {
+        const options = { method: method, credentials: 'same-origin', headers: {} };
+        if (body !== undefined) {
+            options.headers['Content-Type'] = 'application/json';
+            options.body = JSON.stringify(body);
+        }
+        const response = await fetch(url, options);
+        const text = await response.text();
+        let payload = {};
+        if (text) {
+            try {
+                payload = JSON.parse(text);
+            } catch (error) {
+                payload = { detail: text };
+            }
+        }
+        if (!response.ok) {
+            throw new Error(payload.detail || payload.message || 'Request failed (' + response.status + ')');
+        }
+        return payload;
+    }
+
+    function wireMutationForms() {
+        const customerForm = document.getElementById('customerForm');
+        if (customerForm) {
+            const clearCustomer = function () {
+                customerForm.reset();
+                document.getElementById('customerId').value = '';
+                document.getElementById('customerSubmit').textContent = 'Create customer';
+            };
+            document.getElementById('resetCustomerForm').addEventListener('click', clearCustomer);
+            document.getElementById('customerCancelEdit').addEventListener('click', clearCustomer);
+            document.querySelectorAll('.edit-customer').forEach(function (button) {
+                button.addEventListener('click', function () {
+                    const row = button.closest('tr');
+                    document.getElementById('customerId').value = row.dataset.id;
+                    document.getElementById('customerName').value = row.dataset.name || '';
+                    document.getElementById('customerEmail').value = row.dataset.email || '';
+                    document.getElementById('customerPhone').value = row.dataset.phone || '';
+                    document.getElementById('customerAddress').value = row.dataset.address || '';
+                    document.getElementById('customerCity').value = row.dataset.city || '';
+                    document.getElementById('customerSubmit').textContent = 'Save changes';
+                    customerForm.scrollIntoView({ behavior: 'smooth' });
+                });
+            });
+            customerForm.addEventListener('submit', async function (event) {
+                event.preventDefault();
+                const id = document.getElementById('customerId').value;
+                const body = {
+                    fullName: document.getElementById('customerName').value,
+                    email: document.getElementById('customerEmail').value,
+                    phoneNumber: document.getElementById('customerPhone').value,
+                    address: document.getElementById('customerAddress').value,
+                    city: document.getElementById('customerCity').value
+                };
+                try {
+                    await sendApi('/api/customers' + (id ? '/' + id : ''), id ? 'PUT' : 'POST', body);
+                    window.location.reload();
+                } catch (error) { showMessage(error.message, true); }
+            });
+            document.querySelectorAll('.delete-customer').forEach(function (button) {
+                button.addEventListener('click', async function () {
+                    if (!window.confirm('Delete this customer record?')) return;
+                    try {
+                        await sendApi('/api/customers/' + button.dataset.id, 'DELETE');
+                        window.location.reload();
+                    } catch (error) { showMessage(error.message, true); }
+                });
+            });
+        }
+
+        const paymentOrder = document.getElementById('paymentOrder');
+        if (paymentOrder) {
+            const statusControl = document.getElementById('paymentRecordStatus');
+            function updatePaymentDefaults() {
+                const option = paymentOrder.selectedOptions[0];
+                document.getElementById('paymentProvider').value = option.dataset.provider || '';
+                document.getElementById('paymentAmount').value = option.dataset.amount || '';
+                const cash = option.dataset.provider === 'COD';
+                Array.from(statusControl.options).forEach(function (statusOption) {
+                    statusOption.disabled = !cash && statusOption.value !== 'PENDING';
+                });
+                if (!cash) statusControl.value = 'PENDING';
+            }
+            paymentOrder.addEventListener('change', updatePaymentDefaults);
+            document.getElementById('paymentForm').addEventListener('submit', async function (event) {
+                event.preventDefault();
+                try {
+                    await sendApi('/api/payments', 'POST', {
+                        orderId: Number(paymentOrder.value),
+                        provider: document.getElementById('paymentProvider').value,
+                        reference: document.getElementById('paymentReference').value || null,
+                        amount: Number(document.getElementById('paymentAmount').value),
+                        status: statusControl.value
+                    });
+                    window.location.reload();
+                } catch (error) { showMessage(error.message, true); }
+            });
+            document.querySelectorAll('.paymentStatusForm').forEach(function (form) {
+                const select = form.querySelector('.paymentStatusSelect');
+                const cash = form.closest('tr').dataset.provider === 'COD';
+                Array.from(select.options).forEach(function (statusOption) {
+                    statusOption.disabled = !cash && statusOption.value !== 'PENDING';
+                });
+                form.addEventListener('submit', async function (event) {
+                    event.preventDefault();
+                    try {
+                        await sendApi('/api/payments/' + form.dataset.id + '/status', 'PUT', {
+                            status: select.value
+                        });
+                        window.location.reload();
+                    } catch (error) { showMessage(error.message, true); }
+                });
+            });
+        }
+
+        const auctionForm = document.getElementById('auctionForm');
+        if (auctionForm) {
+            const clearAuction = function () {
+                auctionForm.reset();
+                document.getElementById('auctionId').value = '';
+                document.getElementById('auctionSubmit').textContent = 'Create auction';
+            };
+            document.getElementById('auctionCancelEdit').addEventListener('click', clearAuction);
+            document.querySelectorAll('.edit-auction').forEach(function (button) {
+                button.addEventListener('click', function () {
+                    const row = button.closest('tr');
+                    document.getElementById('auctionId').value = row.dataset.id;
+                    document.getElementById('auctionProduct').value = row.dataset.productId;
+                    document.getElementById('auctionPrice').value = row.dataset.starting;
+                    document.getElementById('auctionStartsAt').value = row.dataset.starts.slice(0, 16);
+                    document.getElementById('auctionEndsAt').value = row.dataset.ends.slice(0, 16);
+                    document.getElementById('auctionSubmit').textContent = 'Save changes';
+                    auctionForm.scrollIntoView({ behavior: 'smooth' });
+                });
+            });
+            auctionForm.addEventListener('submit', async function (event) {
+                event.preventDefault();
+                const id = document.getElementById('auctionId').value;
+                function localDateTime(value) { return value.length === 16 ? value + ':00' : value; }
+                const body = {
+                    productId: Number(document.getElementById('auctionProduct').value),
+                    startingPrice: Number(document.getElementById('auctionPrice').value),
+                    startsAt: localDateTime(document.getElementById('auctionStartsAt').value),
+                    endsAt: localDateTime(document.getElementById('auctionEndsAt').value)
+                };
+                try {
+                    await sendApi('/api/auctions' + (id ? '/' + id : ''), id ? 'PUT' : 'POST', body);
+                    window.location.reload();
+                } catch (error) { showMessage(error.message, true); }
+            });
+            document.querySelectorAll('.delete-auction').forEach(function (button) {
+                button.addEventListener('click', async function () {
+                    if (!window.confirm('Delete this auction?')) return;
+                    try {
+                        await sendApi('/api/auctions/' + button.dataset.id, 'DELETE');
+                        window.location.reload();
+                    } catch (error) { showMessage(error.message, true); }
+                });
+            });
+            document.querySelectorAll('.close-auction').forEach(function (button) {
+                button.addEventListener('click', async function () {
+                    if (!window.confirm('Close this auction now?')) return;
+                    try {
+                        await sendApi('/api/auctions/' + button.dataset.id + '/close', 'POST');
+                        window.location.reload();
+                    } catch (error) { showMessage(error.message, true); }
+                });
+            });
+        }
+
+        const bidForm = document.getElementById('bidForm');
+        if (bidForm) {
+            bidForm.addEventListener('submit', async function (event) {
+                event.preventDefault();
+                try {
+                    await sendApi('/api/auctions/' + document.getElementById('bidAuction').value + '/bids', 'POST', {
+                        amount: Number(document.getElementById('bidAmount').value)
+                    });
+                    window.location.reload();
+                } catch (error) { showMessage(error.message, true); }
+            });
+        }
+    }
+    wireMutationForms();
+</script>
+</body>
+</html>

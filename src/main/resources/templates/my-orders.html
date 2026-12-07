@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>My Orders - Shopcart</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --brand-green: #003d29;
+            --brand-green-hover: #00291b;
+        }
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #f6f8f7;
+            color: #191c1f;
+        }
+        .portal-card {
+            background: #ffffff;
+            border: 1px solid #e7ece9;
+            border-radius: 20px;
+            padding: 24px;
+            box-shadow: 0 8px 24px rgba(18, 42, 31, 0.04);
+        }
+        .btn-brand {
+            background-color: var(--brand-green);
+            color: #ffffff;
+            font-weight: 600;
+            border-radius: 50px;
+            padding: 10px 22px;
+            border: none;
+            text-decoration: none;
+        }
+        .btn-brand:hover { background-color: var(--brand-green-hover); color: #ffffff; }
+    </style>
+</head>
+<body>
+<nav class="navbar navbar-expand-lg bg-white border-bottom py-3">
+    <div class="container">
+        <a class="navbar-brand fw-bold text-dark d-flex align-items-center gap-2" th:href="@{/shop}">
+            <i class="bi bi-cart3 text-success fs-4"></i>
+            <span>Shopcart</span>
+        </a>
+        <div class="d-flex align-items-center gap-3">
+            <a th:href="@{/account}" class="text-decoration-none text-dark small fw-semibold">My Account</a>
+            <a th:href="@{/shop}" class="text-decoration-none text-muted small fw-semibold">Back to Store</a>
+            <a th:href="@{/logout}" class="btn btn-sm btn-outline-danger rounded-pill px-3">Sign Out</a>
+        </div>
+    </div>
+</nav>
+
+<div class="container my-5" id="myOrdersPageContent">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <span class="badge bg-success bg-opacity-10 text-success rounded-pill px-3 py-2 mb-2">Order Tracking</span>
+            <h2 class="fw-bold mb-1">My Orders</h2>
+            <p class="text-muted mb-0">Orders placed using <strong th:text="${accountUser.email}">email@example.com</strong></p>
+        </div>
+        <div class="d-flex gap-2">
+            <a th:href="@{/account}" class="btn btn-outline-secondary rounded-pill px-4">
+                <i class="bi bi-person me-1"></i>My Account
+            </a>
+            <a th:href="@{/shop}" class="btn-brand">
+                <i class="bi bi-bag me-1"></i>Continue Shopping
+            </a>
+        </div>
+    </div>
+
+    <div th:if="${#lists.isEmpty(orders)}" class="portal-card text-center py-5">
+        <i class="bi bi-box-seam fs-1 text-muted d-block mb-3"></i>
+        <h5 class="fw-bold">No orders yet</h5>
+        <p class="text-muted mb-4">You haven't placed any orders with this account email yet.</p>
+        <a th:href="@{/shop}" class="btn-brand">Explore Products</a>
+    </div>
+
+    <div class="d-flex flex-column gap-3" th:unless="${#lists.isEmpty(orders)}">
+        <div class="portal-card" th:each="order : ${orders}">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 pb-3 border-bottom mb-3">
+                <div>
+                    <div class="fw-bold fs-5" th:text="${order.orderNumber}">ORD-0001</div>
+                    <div class="small text-muted">
+                        Placed <span th:text="${order.createdAt != null ? #temporals.format(order.createdAt, 'yyyy-MM-dd HH:mm') : '-'}">2026-12-04</span>
+                        · <span th:text="${order.paymentMethod}">Cash on Delivery</span>
+                        (<span th:text="${order.paymentStatus}">UNPAID</span>)
+                    </div>
+                </div>
+                <div class="text-end">
+                    <span class="badge rounded-pill px-3 py-2 mb-1"
+                          th:classappend="${order.status == 'COMPLETED'} ? ' text-bg-success' : (${order.status == 'CANCELLED'} ? ' text-bg-danger' : ' text-bg-primary')"
+                          th:text="${order.status}">PLACED</span>
+                    <div class="fw-bold text-success fs-5">
+                        $<span th:text="${#numbers.formatDecimal(order.totalAmount, 1, 'COMMA', 2, 'POINT')}">0.00</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-2 mb-3" th:if="${!#lists.isEmpty(order.items)}">
+                <div class="col-md-6" th:each="item : ${order.items}">
+                    <div class="d-flex align-items-center justify-content-between p-2 rounded-3 bg-light">
+                        <div class="d-flex align-items-center gap-2">
+                            <img th:if="${item.productImage != null}" th:src="${item.productImage}" th:alt="${item.productName}"
+                                 style="width: 44px; height: 44px; object-fit: contain; border-radius: 8px; background: #fff; padding: 3px;">
+                            <div>
+                                <div class="fw-semibold small" th:text="${item.productName}">Product</div>
+                                <div class="text-muted" style="font-size: 0.78rem;"
+                                     th:text="${item.quantity + ' × $' + #numbers.formatDecimal(item.price, 1, 'COMMA', 2, 'POINT')}">1 × $99.00</div>
+                            </div>
+                        </div>
+                        <div class="fw-bold small">
+                            $<span th:text="${#numbers.formatDecimal(item.subtotal, 1, 'COMMA', 2, 'POINT')}">99.00</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="small text-muted">
+                <i class="bi bi-geo-alt me-1"></i>Delivery to:
+                <span th:text="${order.customerName + ', ' + order.address + ', ' + order.city + ' ' + order.zipCode}">Address</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

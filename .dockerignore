@@ -1,0 +1,11 @@
+target/
+.git/
+.vscode/
+.idea/
+uploads/
+*.log
+*.iml
+HELP.md
+postman_collection.json
+application-local.properties
+.env

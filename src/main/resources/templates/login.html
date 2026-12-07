@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sign In | Shopcart</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --brand: #07875d;
+            --brand-dark: #003d29;
+            --ink: #172b24;
+            --muted: #74817b;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            min-height: 100vh;
+            margin: 0;
+            display: grid;
+            place-items: center;
+            padding: 32px 18px;
+            background:
+                radial-gradient(circle at 12% 12%, rgba(7, 135, 93, 0.09), transparent 28%),
+                #f4f7f5;
+            color: var(--ink);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        .auth-shell {
+            width: min(100%, 980px);
+            min-height: 590px;
+            display: grid;
+            grid-template-columns: 0.92fr 1.08fr;
+            overflow: hidden;
+            border: 1px solid rgba(14, 63, 45, 0.08);
+            border-radius: 26px;
+            background: #fff;
+            box-shadow: 0 24px 70px rgba(25, 55, 42, 0.13);
+        }
+
+        .auth-aside {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            overflow: hidden;
+            padding: 38px;
+            background: linear-gradient(145deg, #003d29 0%, #08734f 55%, #0c9b69 100%);
+            color: #fff;
+        }
+
+        .auth-aside::before,
+        .auth-aside::after {
+            position: absolute;
+            content: "";
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        .auth-aside::before {
+            width: 360px;
+            height: 360px;
+            right: -170px;
+            top: 100px;
+        }
+
+        .auth-aside::after {
+            width: 250px;
+            height: 250px;
+            right: -115px;
+            top: 155px;
+        }
+
+        .brand {
+            position: relative;
+            z-index: 1;
+            display: inline-flex;
+            align-items: center;
+            gap: 11px;
+            color: #fff;
+            font-size: 1.24rem;
+            font-weight: 800;
+            text-decoration: none;
+        }
+
+        .brand-icon {
+            width: 42px;
+            height: 42px;
+            display: grid;
+            place-items: center;
+            border-radius: 13px;
+            background: rgba(255, 255, 255, 0.15);
+            font-size: 1.3rem;
+        }
+
+        .aside-copy {
+            position: relative;
+            z-index: 1;
+            max-width: 360px;
+            margin: auto 0;
+            padding: 64px 0;
+        }
+
+        .aside-copy .eyebrow {
+            color: #b7ead3;
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 0.13em;
+            text-transform: uppercase;
+        }
+
+        .aside-copy h1 {
+            margin: 16px 0;
+            font-size: clamp(2rem, 4vw, 2.8rem);
+            font-weight: 800;
+            letter-spacing: -0.06em;
+            line-height: 1.12;
+        }
+
+        .aside-copy p, .aside-foot {
+            color: rgba(255, 255, 255, 0.76);
+            font-size: 0.94rem;
+            line-height: 1.8;
+        }
+
+        .aside-foot {
+            position: relative;
+            z-index: 1;
+            margin: 0;
+            font-size: 0.8rem;
+        }
+
+        .auth-main {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 56px clamp(28px, 6vw, 72px);
+        }
+
+        .auth-form-wrap { width: 100%; max-width: 390px; }
+
+        .mobile-brand { display: none; }
+
+        .form-heading { margin-bottom: 30px; }
+
+        .form-heading h2 {
+            margin: 0 0 8px;
+            color: var(--ink);
+            font-size: 1.9rem;
+            font-weight: 800;
+            letter-spacing: -0.05em;
+        }
+
+        .form-heading p {
+            margin: 0;
+            color: var(--muted);
+            font-size: 0.91rem;
+        }
+
+        .form-label {
+            margin-bottom: 8px;
+            color: #34443d;
+            font-size: 0.84rem;
+            font-weight: 700;
+        }
+
+        .input-group-text, .form-control {
+            min-height: 50px;
+            border-color: #e2e9e5;
+            background: #fbfcfb;
+        }
+
+        .input-group-text {
+            padding-left: 15px;
+            border-right: 0;
+            border-radius: 12px 0 0 12px;
+            color: #829089;
+        }
+
+        .form-control {
+            border-left: 0;
+            border-radius: 0 12px 12px 0;
+            color: var(--ink);
+            font-size: 0.9rem;
+        }
+
+        .form-control:focus {
+            border-color: #a8d8c3;
+            background: #fff;
+            box-shadow: 0 0 0 4px rgba(7, 135, 93, 0.1);
+        }
+
+        .form-control:focus + .input-group-text,
+        .input-group:focus-within .input-group-text {
+            border-color: #a8d8c3;
+            background: #fff;
+        }
+
+        .form-check-label { color: #64736c; font-size: 0.84rem; }
+        .form-check-input:checked { border-color: var(--brand); background-color: var(--brand); }
+        .form-check-input:focus { border-color: #79bd9d; box-shadow: 0 0 0 3px rgba(7, 135, 93, 0.12); }
+
+        .btn-auth {
+            min-height: 50px;
+            border: 0;
+            border-radius: 12px;
+            background: linear-gradient(100deg, #07875d, #0b9a68);
+            box-shadow: 0 8px 18px rgba(7, 135, 93, 0.18);
+            color: #fff;
+            font-size: 0.94rem;
+            font-weight: 700;
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
+        }
+
+        .btn-auth:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 12px 22px rgba(7, 135, 93, 0.24);
+            color: #fff;
+        }
+
+        .auth-switch {
+            margin: 26px 0 0;
+            color: var(--muted);
+            font-size: 0.86rem;
+            text-align: center;
+        }
+
+        .auth-switch a {
+            color: var(--brand);
+            font-weight: 800;
+            text-decoration: none;
+        }
+
+        .auth-switch a:hover { color: var(--brand-dark); text-decoration: underline; }
+        .alert { border: 0; border-radius: 12px; font-size: 0.86rem; }
+
+        .auth-divider {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 20px 0 16px;
+            color: var(--muted);
+            font-size: 0.78rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+
+        .auth-divider::before,
+        .auth-divider::after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background: #e2e9e5;
+        }
+
+        .btn-google {
+            min-height: 49px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+            border: 1px solid #dce5e0;
+            border-radius: 12px;
+            background: #fff;
+            color: var(--ink);
+            font-size: 0.91rem;
+            font-weight: 700;
+            text-decoration: none;
+            transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+        }
+
+        .btn-google:hover {
+            transform: translateY(-1px);
+            border-color: #b8ccc1;
+            background: #fafcfb;
+            box-shadow: 0 8px 18px rgba(23, 43, 36, 0.08);
+            color: var(--ink);
+        }
+
+        .google-note {
+            margin: 8px 0 0;
+            color: var(--muted);
+            font-size: 0.76rem;
+            text-align: center;
+        }
+
+        @media (max-width: 720px) {
+            body { padding: 18px 14px; }
+            .auth-shell { min-height: 0; grid-template-columns: 1fr; border-radius: 21px; }
+            .auth-aside { display: none; }
+            .auth-main { padding: 34px 26px 38px; }
+            .mobile-brand {
+                display: inline-flex;
+                margin-bottom: 34px;
+                color: var(--brand-dark);
+            }
+            .mobile-brand .brand-icon { background: #e6f4ed; color: var(--brand); }
+            .form-heading h2 { font-size: 1.7rem; }
+        }
+    </style>
+</head>
+<body>
+<main class="auth-shell">
+    <aside class="auth-aside">
+        <a class="brand" th:href="@{/shop}">
+            <span class="brand-icon"><i class="bi bi-bag-check"></i></span>
+            <span>Shopcart</span>
+        </a>
+        <div class="aside-copy">
+            <span class="eyebrow">Good to see you again</span>
+            <h1>Your next great find is just a sign in away.</h1>
+            <p>Sign in to pick up where you left off and enjoy a smoother shopping experience.</p>
+        </div>
+        <p class="aside-foot">Thoughtful finds. A better everyday.</p>
+    </aside>
+
+    <section class="auth-main">
+        <div class="auth-form-wrap">
+            <a class="brand mobile-brand" th:href="@{/shop}">
+                <span class="brand-icon"><i class="bi bi-bag-check"></i></span>
+                <span>Shopcart</span>
+            </a>
+            <header class="form-heading">
+                <h2>Welcome back</h2>
+                <p>Enter your details to sign in to your account.</p>
+            </header>
+
+            <div class="alert alert-danger d-flex align-items-center gap-2" role="alert" th:if="${error}">
+                <i class="bi bi-exclamation-circle-fill"></i><span th:text="${error}"></span>
+            </div>
+            <div class="alert alert-success d-flex align-items-center gap-2" role="status" th:if="${success}">
+                <i class="bi bi-check-circle-fill"></i><span th:text="${success}"></span>
+            </div>
+            <div class="alert alert-info d-flex align-items-center gap-2" role="status" th:if="${param.logout != null}">
+                <i class="bi bi-info-circle-fill"></i><span>You have been signed out.</span>
+            </div>
+
+            <form th:action="@{/login}" method="post">
+                <div class="mb-3">
+                    <label class="form-label" for="loginUsername">Username</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-person"></i></span>
+                        <input id="loginUsername" type="text" name="username" class="form-control"
+                               th:value="${rememberedUsername}" placeholder="Your username"
+                               autocomplete="username" required autofocus>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="loginPassword">Password</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                        <input id="loginPassword" type="password" name="password" class="form-control"
+                               placeholder="Your password" autocomplete="current-password" required>
+                    </div>
+                </div>
+                <div class="form-check mb-4">
+                    <input type="checkbox" name="rememberMe" class="form-check-input" id="rememberMe"
+                           th:checked="${rememberedUsername != null and !rememberedUsername.isEmpty()}">
+                    <label class="form-check-label" for="rememberMe">Remember my username</label>
+                </div>
+                <button type="submit" class="btn btn-auth w-100">
+                    Sign in <i class="bi bi-arrow-right ms-1"></i>
+                </button>
+            </form>
+
+            <div class="auth-divider">or</div>
+
+            <a class="btn-google" th:href="@{/auth/google(source='login')}">
+                <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+                    <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+                    <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+                    <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+                    <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+                </svg>
+                <span>Continue with Google</span>
+            </a>
+            <p class="google-note"><i class="bi bi-shield-lock me-1"></i>Verifies your real Google account with an email OTP code</p>
+
+            <p class="auth-switch">Don't have an account? <a th:href="@{/register}">Create one</a></p>
+        </div>
+    </section>
+</main>
+</body>
+</html>

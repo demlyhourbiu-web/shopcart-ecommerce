@@ -1,0 +1,1631 @@
+﻿<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Shopcart - Store Dashboard</title>
+    <!-- Fonts & Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-main: #f5f7fb;
+            --bg-sidebar: #ffffff;
+            --bg-card: #ffffff;
+            --bg-card-inner: #f8fafc;
+            --border-color: #e6eaf0;
+            --text-primary: #1f2937;
+            --text-secondary: #667085;
+            --accent-green: #07875d;
+            --accent-red: #dc3545;
+            --accent-yellow: #f5b041;
+        }
+
+        html, body {
+            height: 100%;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: var(--bg-main);
+            color: var(--text-primary);
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+        }
+
+        .dashboard-container {
+            display: flex;
+            height: 100vh;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .sidebar {
+            width: 245px;
+            background-color: var(--bg-sidebar);
+            border-right: 1px solid var(--border-color);
+            padding: 24px 16px;
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+            box-shadow: 4px 0 24px rgba(16, 24, 40, 0.025);
+            height: 100vh;
+            min-height: 0;
+            overflow-y: auto;
+            position: sticky;
+            top: 0;
+        }
+
+        .brand-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #f8fafc;
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 10px 14px;
+            margin-bottom: 24px;
+        }
+
+        .brand-logo-icon {
+            color: var(--accent-green);
+            font-size: 1.4rem;
+        }
+
+        .sidebar-section-title {
+            color: #98a2b3;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.8px;
+            margin: 18px 0 8px 12px;
+            text-transform: uppercase;
+        }
+
+        .nav-item-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: #667085;
+            text-decoration: none;
+            padding: 9px 14px;
+            border-radius: 10px;
+            font-size: 0.88rem;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .nav-item-link:hover {
+            color: #087f5b;
+            background: #f0faf6;
+        }
+
+        .nav-item-link.active {
+            background-color: #e9f7f1;
+            color: #087f5b;
+            font-weight: 600;
+        }
+
+        .nav-item-link i {
+            font-size: 1.05rem;
+        }
+
+        .main-wrapper {
+            flex-grow: 1;
+            padding: 30px 38px 48px;
+            overflow-y: auto;
+            overscroll-behavior-y: contain;
+            max-width: calc(100vw - 245px);
+            height: 100vh;
+            min-height: 0;
+            min-width: 0;
+        }
+
+        .top-navbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 34px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .user-avatar-box {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            padding: 6px 14px;
+            border-radius: 30px;
+        }
+
+        .user-avatar-img {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: #e8f7f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            color: #087f5b;
+        }
+
+        .fino-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 18px;
+            padding: 22px 24px;
+            position: relative;
+            box-shadow: 0 5px 18px rgba(16, 24, 40, 0.045);
+            transition: box-shadow 0.2s ease, transform 0.2s ease;
+        }
+
+        .fino-card:hover {
+            box-shadow: 0 10px 26px rgba(16, 24, 40, 0.08);
+            transform: translateY(-1px);
+        }
+
+        .metric-title {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .metric-value {
+            font-size: 1.85rem;
+            font-weight: 700;
+            color: #1f2937;
+            margin-top: 8px;
+        }
+
+        .btn-fino-dark {
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            color: #344054;
+            font-weight: 600;
+            font-size: 0.85rem;
+            padding: 8px 18px;
+            border-radius: 12px;
+            transition: all 0.2s;
+            text-decoration: none;
+        }
+
+        .btn-fino-dark:hover {
+            background: #f0faf6;
+            border-color: #b7e4d1;
+            color: #087f5b;
+        }
+
+        .table-dark {
+            --bs-table-color: #344054;
+            --bs-table-bg: #ffffff;
+            --bs-table-border-color: #edf0f4;
+            --bs-table-striped-bg: #f8fafc;
+            --bs-table-striped-color: #344054;
+            --bs-table-hover-bg: #f6f9fc;
+            --bs-table-hover-color: #1f2937;
+            color: #344054;
+            border-color: #edf0f4;
+        }
+
+        .table-dark thead th {
+            color: #667085;
+            font-weight: 600;
+            background: #f8fafc;
+        }
+
+        .text-white {
+            color: #1f2937 !important;
+        }
+
+        .text-secondary {
+            color: #667085 !important;
+        }
+
+        .btn-outline-light {
+            color: #344054;
+            border-color: #d0d5dd;
+        }
+
+        .btn-outline-light:hover {
+            color: #087f5b;
+            background: #f0faf6;
+            border-color: #b7e4d1;
+        }
+
+        .btn-close-white {
+            filter: none;
+        }
+
+        .alert.bg-success.bg-opacity-25 {
+            color: #146c43 !important;
+            background-color: #e9f7ef !important;
+        }
+
+        .alert.bg-danger.bg-opacity-25 {
+            color: #b42318 !important;
+            background-color: #fef0ef !important;
+        }
+
+        .modal-content {
+            border: 1px solid var(--border-color);
+            border-radius: 18px;
+            box-shadow: 0 20px 50px rgba(16, 24, 40, 0.16);
+        }
+
+        .product-thumb {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            object-fit: cover;
+            border: 1px solid var(--border-color);
+        }
+
+        .product-thumb-placeholder {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            background: #f0f4f8;
+            color: #98a2b3;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid var(--border-color);
+            font-size: 1.2rem;
+        }
+
+        .metric-card {
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .metric-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 24px rgba(16, 24, 40, 0.1);
+        }
+
+        #btnResetFilters:hover {
+            background-color: #fee2e2 !important;
+            border-color: #fca5a5 !important;
+            color: #dc2626 !important;
+        }
+
+        .btn-category-gradient {
+            background: linear-gradient(135deg, #6366f1 0%, #a855f7 50%, #ec4899 100%) !important;
+            color: #ffffff !important;
+            border: none;
+            transition: all 0.2s ease;
+        }
+
+        .btn-category-gradient:hover {
+            opacity: 0.92;
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(168, 85, 247, 0.4);
+            color: #ffffff !important;
+        }
+
+        .category-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(16, 24, 40, 0.08);
+            border-color: #c4b5fd !important;
+        }
+
+        @media (max-width: 768px) {
+            html, body {
+                height: auto;
+            }
+
+            body {
+                overflow: auto;
+            }
+
+            .dashboard-container {
+                display: block;
+                height: auto;
+                min-height: 100vh;
+                overflow: visible;
+            }
+
+            .sidebar {
+                width: 100%;
+                padding: 14px 16px;
+                border-right: 0;
+                border-bottom: 1px solid var(--border-color);
+                height: auto;
+                min-height: 0;
+                overflow: visible;
+                position: static;
+            }
+
+            .sidebar-section-title {
+                margin-top: 12px;
+            }
+
+            .main-wrapper {
+                max-width: 100%;
+                padding: 22px 16px 36px;
+                height: auto;
+                overflow: visible;
+            }
+
+            .top-navbar {
+                align-items: flex-start;
+                gap: 16px;
+                flex-direction: column;
+            }
+
+            .top-navbar > div:last-child {
+                flex-wrap: wrap;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="dashboard-container">
+
+    <aside class="sidebar">
+        <!-- Store brand -->
+        <div class="brand-header">
+            <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-bag-check brand-logo-icon"></i>
+                <div>
+                    <div class="fw-bold small text-white">Shopcart</div>
+                    <div class="text-secondary" style="font-size: 0.7rem;">Store Admin</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="sidebar-section-title">General</div>
+        <a th:href="@{/dashboard}" class="nav-item-link"
+           th:classappend="${activePage == 'dashboard' or activePage == null} ? ' active' : ''" id="navLinkOverview">
+            <i class="bi bi-grid"></i>
+            <span>Dashboard</span>
+        </a>
+        <div class="sidebar-section-title">Store</div>
+        <!-- Categories -->
+        <a th:href="@{/categories}" class="nav-item-link nav-item-category"
+           th:classappend="${activePage == 'categories'} ? ' active' : ''" id="navLinkCategories">
+            <i class="bi bi-tag-fill"></i>
+            <span>Categories</span>
+            <span class="badge bg-success bg-opacity-10 text-success ms-auto" th:text="${#lists.size(categories)}">6</span>
+        </a>
+        <!-- Separate Products button -->
+        <a th:href="@{/products}" class="nav-item-link"
+           th:classappend="${activePage == 'products'} ? ' active' : ''" id="navLinkProducts">
+            <i class="bi bi-box-seam"></i>
+            <span>Products</span>
+            <span class="badge bg-success bg-opacity-10 text-success ms-auto" th:text="${totalProductsCount}">0</span>
+        </a>
+        <a th:href="@{/orders}" class="nav-item-link"
+           th:classappend="${activePage == 'orders'} ? ' active' : ''" id="navLinkOrders">
+            <i class="bi bi-receipt"></i>
+            <span>Recent Orders</span>
+            <span class="badge bg-secondary bg-opacity-10 text-secondary ms-auto" th:text="${totalOrdersCount}">0</span>
+        </a>
+        <a th:href="@{/cart}" class="nav-item-link" target="_blank">
+            <i class="bi bi-cart3"></i>
+            <span>Shopping Cart</span>
+        </a>
+        <div class="sidebar-section-title">Management</div>
+        <a th:href="@{/admin/modules/customers}" class="nav-item-link">
+            <i class="bi bi-people"></i>
+            <span>Customers</span>
+        </a>
+        <a th:href="@{/admin/modules/payments}" class="nav-item-link">
+            <i class="bi bi-credit-card"></i>
+            <span>Payments</span>
+        </a>
+        <a th:href="@{/admin/modules/auctions}" class="nav-item-link">
+            <i class="bi bi-hammer"></i>
+            <span>Auctions</span>
+        </a>
+        <a th:href="@{/admin/modules/bids}" class="nav-item-link">
+            <i class="bi bi-currency-dollar"></i>
+            <span>Bidding</span>
+        </a>
+        <a th:href="@{/admin/modules/winners}" class="nav-item-link">
+            <i class="bi bi-trophy"></i>
+            <span>Auction Winners</span>
+        </a>
+        <a th:href="@{/admin/modules/rest-api}" class="nav-item-link">
+            <i class="bi bi-braces"></i>
+            <span>REST API</span>
+        </a>
+        <a th:href="@{/shop}" class="nav-item-link" target="_blank">
+            <i class="bi bi-shop"></i>
+            <span>View Store</span>
+            <i class="bi bi-box-arrow-up-right ms-auto small text-muted"></i>
+        </a>
+
+        <!-- User profile pinned at bottom of sidebar -->
+        <div class="mt-auto pt-3 border-top">
+            <div class="d-flex align-items-center justify-content-between">
+                <div class="d-flex align-items-center gap-2 overflow-hidden" style="min-width: 0;">
+                    <div class="user-avatar-img flex-shrink-0" style="width: 34px; height: 34px; font-size: 0.85rem;">
+                        <i class="bi bi-person-fill"></i>
+                    </div>
+                    <div class="text-truncate">
+                        <div class="fw-bold small text-white text-truncate" th:text="${user.fullName != null ? user.fullName : user.username}">Store User</div>
+                        <div class="text-secondary" style="font-size: 0.7rem;" th:text="'@' + ${user.username}">@user</div>
+                    </div>
+                </div>
+                <a th:href="@{/logout}" class="btn btn-sm btn-outline-danger rounded-circle p-0 flex-shrink-0 ms-2" style="width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center;" title="Sign Out">
+                    <i class="bi bi-box-arrow-right"></i>
+                </a>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Store dashboard -->
+    <main class="main-wrapper">
+        <!-- Store dashboard header (Dashboard Overview only) -->
+        <div class="top-navbar" th:if="${activePage == 'dashboard' or activePage == null}">
+            <div>
+                <span class="text-secondary small" id="pageBreadcrumb">Store Management / Overview</span>
+                <h4 class="fw-bold text-white mb-0" id="pageTitle">Dashboard Overview</h4>
+            </div>
+            <a th:href="@{/shop}" class="btn btn-sm btn-outline-light rounded-pill px-3" target="_blank">
+                <i class="bi bi-shop me-1"></i>View Store
+            </a>
+        </div>
+
+        <!-- Notification Message Banner -->
+        <div th:if="${success}" class="alert alert-success alert-dismissible fade show rounded-4 p-3 mb-4 bg-success bg-opacity-25 text-white border-success" role="alert">
+            <i class="bi bi-check-circle-fill me-2 text-success"></i>
+            <span th:text="${success}">Success message</span>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert"></button>
+        </div>
+        <div th:if="${error}" class="alert alert-danger alert-dismissible fade show rounded-4 p-3 mb-4 bg-danger bg-opacity-25 text-white border-danger" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2 text-danger"></i>
+            <span th:text="${error}">Error message</span>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert"></button>
+        </div>
+
+        <!-- 4 Metric Summary Cards (Dashboard Overview only - deleted when in Store) -->
+        <div class="row g-3 mb-4" th:if="${activePage == 'dashboard' or activePage == null}">
+            <div class="col-md-3 col-sm-6">
+                <a th:href="@{/categories}" class="text-decoration-none">
+                    <div class="fino-card metric-card" role="button" title="Click to open Categories page">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="metric-title">Categories</span>
+                            <span class="badge" style="background: linear-gradient(135deg, #6366f1, #ec4899); color: white;"><i class="bi bi-tag-fill me-1"></i>View</span>
+                        </div>
+                        <div class="metric-value" id="dashboardCategoryCount" th:text="${#lists.size(categories)}">6</div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-3 col-sm-6">
+                <a th:href="@{/products}" class="text-decoration-none">
+                    <div class="fino-card metric-card" role="button" title="Click to open Products page">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="metric-title">Products</span>
+                            <span class="badge bg-success bg-opacity-10 text-success"><i class="bi bi-box-seam me-1"></i>View</span>
+                        </div>
+                        <div class="metric-value" id="dashboardProductCount" th:text="${totalProductsCount}">0</div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-3 col-sm-6">
+                <a th:href="@{/orders}" class="text-decoration-none">
+                    <div class="fino-card metric-card" role="button" title="Click to open Recent Orders page">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="metric-title">Orders</span>
+                            <span class="badge bg-primary bg-opacity-10 text-primary"><i class="bi bi-receipt me-1"></i>View</span>
+                        </div>
+                        <div class="metric-value" id="dashboardOrderCount" th:text="${totalOrdersCount}">0</div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-3 col-sm-6">
+                <div class="fino-card">
+                    <span class="metric-title">Sales Revenue</span>
+                    <div class="metric-value">$<span id="dashboardSalesRevenue" th:text="${#numbers.formatDecimal(totalSalesRevenue, 1, 'COMMA', 2, 'POINT')}">0.00</span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Products Filter (Products Page Only) -->
+        <div class="card border rounded-4 p-3 mb-4 shadow-sm bg-white" style="border-color: #e2e8f0 !important;" id="reportFiltersCard"
+             th:if="${activePage == 'products'}">
+            <!-- Header -->
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="bi bi-funnel-fill" style="color: #06b6d4; font-size: 1.15rem;"></i>
+                    <h6 class="fw-bold mb-0 text-dark" style="font-size: 1rem; letter-spacing: -0.2px;">Interactive Report Filters</h6>
+                </div>
+                <button type="button" id="btnResetFilters" class="btn btn-sm d-flex align-items-center gap-1"
+                        style="background-color: #fff1f2; border: 1px solid #fecdd3; color: #f43f5e; border-radius: 8px; font-weight: 600; font-size: 0.82rem; padding: 5px 14px; transition: all 0.2s ease;">
+                    <i class="bi bi-arrow-counterclockwise"></i>
+                    <span>Reset Filters</span>
+                </button>
+            </div>
+            <!-- Filter Panel -->
+            <div class="p-3 my-2 border rounded-3 bg-white" style="border-color: #e2e8f0 !important;">
+                <!-- Filter Row 1 -->
+                <div class="d-flex flex-wrap align-items-center gap-3">
+                    <!-- Search -->
+                    <div class="flex-grow-1" style="min-width: 260px;">
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text bg-white border-end-0 text-secondary" style="border-radius: 8px 0 0 8px; border-color: #cbd5e1; height: 38px;">
+                                <i class="bi bi-search"></i>
+                            </span>
+                            <input type="text" id="reportSearchInput" class="form-control form-control-sm border-start-0"
+                                   style="border-radius: 0 8px 8px 0; border-color: #cbd5e1; height: 38px; font-size: 0.88rem;"
+                                   placeholder="Search by product name, SKU, category...">
+                        </div>
+                    </div>
+                    <!-- Category -->
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="small fw-semibold text-secondary text-nowrap"><i class="bi bi-stack text-secondary"></i> Category:</span>
+                        <select id="reportCategoryFilter" class="form-select form-select-sm"
+                                style="border-radius: 8px; border-color: #cbd5e1; height: 38px; font-size: 0.88rem; width: auto; min-width: 140px;">
+                            <option value="">All Categories</option>
+                            <option th:each="cat : ${categories}" th:value="${cat.name}" th:text="${cat.name}"></option>
+                        </select>
+                    </div>
+                    <!-- Status -->
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="small fw-semibold text-secondary text-nowrap"><i class="bi bi-record-circle text-secondary"></i> Status:</span>
+                        <select id="reportStatusFilter" class="form-select form-select-sm"
+                                style="border-radius: 8px; border-color: #cbd5e1; height: 38px; font-size: 0.88rem; width: auto; min-width: 130px;">
+                            <option value="">All Statuses</option>
+                            <option value="in_stock">In Stock</option>
+                            <option value="low_stock">Low Stock</option>
+                            <option value="out_of_stock">Out of Stock</option>
+                            <option value="popular">Popular</option>
+                            <option value="best_seller">Best Seller</option>
+                        </select>
+                    </div>
+                    <!-- Stock Level -->
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="small fw-semibold text-secondary text-nowrap"><i class="bi bi-boxes text-secondary"></i> Stock:</span>
+                        <select id="reportStockFilter" class="form-select form-select-sm"
+                                style="border-radius: 8px; border-color: #cbd5e1; height: 38px; font-size: 0.88rem; width: auto; min-width: 125px;">
+                            <option value="">All Stock</option>
+                            <option value="high">High (&gt; 25)</option>
+                            <option value="medium">Medium (10 - 25)</option>
+                            <option value="low">Low (1 - 9)</option>
+                            <option value="out">Out of Stock (0)</option>
+                        </select>
+                    </div>
+                </div>
+                <!-- Filter Row 2 -->
+                <div class="d-flex flex-wrap align-items-center gap-3 mt-3 pt-1">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="small fw-semibold text-secondary text-nowrap"><i class="bi bi-arrow-left-right text-secondary"></i> Sort:</span>
+                        <select id="reportTransfersFilter" class="form-select form-select-sm"
+                                style="border-radius: 8px; border-color: #cbd5e1; height: 38px; font-size: 0.88rem; width: auto; min-width: 160px;">
+                            <option value="">Default Order</option>
+                            <option value="price_asc">Price: Low to High</option>
+                            <option value="price_desc">Price: High to Low</option>
+                            <option value="stock_asc">Stock: Low to High</option>
+                            <option value="stock_desc">Stock: High to Low</option>
+                            <option value="name_asc">Name: A to Z</option>
+                        </select>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="small fw-semibold text-secondary text-nowrap"><i class="bi bi-calendar3 text-secondary"></i> Timeframe:</span>
+                        <select id="reportTimeframeFilter" class="form-select form-select-sm"
+                                style="border-radius: 8px; border-color: #cbd5e1; height: 38px; font-size: 0.88rem; width: auto; min-width: 125px;">
+                            <option value="">All Time</option>
+                            <option value="today">Today</option>
+                            <option value="week">This Week</option>
+                            <option value="month">This Month</option>
+                            <option value="year">This Year</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <!-- Summary Badge -->
+            <div class="d-flex align-items-center gap-2 pt-1">
+                <span id="reportFilterBadge" class="badge d-inline-flex align-items-center"
+                      style="background-color: #4f46e5; color: #ffffff; border-radius: 50px; font-weight: 700; font-size: 0.76rem; padding: 5px 14px;">
+                    <i class="bi bi-card-checklist me-1"></i>Showing All <span id="reportFilterActiveCount" th:text="${totalProductsCount}">0</span> Products
+                </span>
+                <span id="reportFilterStatusText" class="text-secondary small fw-medium">All product data visible</span>
+            </div>
+        </div>
+
+
+        <!-- ======================================================== -->
+        <!-- 0. DASHBOARD OVERVIEW SECTION (STORE SUMMARY)            -->
+        <!-- ======================================================== -->
+        <div th:if="${activePage == 'dashboard' or activePage == null}">
+            <div class="row g-4 mb-4">
+                <!-- Categories Quick Catalog -->
+                <div class="col-lg-5">
+                    <div class="fino-card h-100">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <div>
+                                <h6 class="fw-bold text-white mb-0"><i class="bi bi-tags text-primary me-2"></i>Product Categories</h6>
+                                <span class="text-secondary small">Catalog classification</span>
+                            </div>
+                            <a th:href="@{/categories}" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                                View All
+                            </a>
+                        </div>
+                        <div class="d-flex flex-column gap-2">
+                            <div th:each="category, iterStat : ${categories}"
+                                 th:if="${iterStat.index < 5}"
+                                 class="p-2 px-3 border rounded-3 bg-white d-flex align-items-center justify-content-between">
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="rounded-2 d-flex align-items-center justify-content-center"
+                                         style="width: 34px; height: 34px; background: #f3f0ff; color: #7c3aed; font-size: 1.1rem;">
+                                        <i th:class="'bi ' + (${category.icon != null and !#strings.isEmpty(category.icon)} ? ${category.icon} : 'bi-tag')"></i>
+                                    </div>
+                                    <span class="fw-semibold text-dark small" th:text="${category.name}">Category</span>
+                                </div>
+                                <a th:href="@{'/products?category=' + ${category.name}}" class="badge bg-light text-primary text-decoration-none border px-2 py-1">
+                                    <i class="bi bi-box-seam me-1"></i>View <span th:text="${categoryCounts.getOrDefault(category.name, 0)}">0</span> Items
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Activity / Orders -->
+                <div class="col-lg-7">
+                    <div class="fino-card h-100">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <div>
+                                <h6 class="fw-bold text-white mb-0"><i class="bi bi-receipt text-success me-2"></i>Latest Customer Orders</h6>
+                                <span class="text-secondary small">Real-time store transactions</span>
+                            </div>
+                            <a th:href="@{/orders}" class="btn btn-sm btn-outline-success rounded-pill px-3">
+                                View All (<span id="dashboardRecentOrdersCount" th:text="${totalOrdersCount}">7</span>)
+                            </a>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-dark table-hover align-middle mb-0" style="font-size: 0.86rem;">
+                                <thead>
+                                    <tr class="text-secondary small">
+                                        <th>Order #</th>
+                                        <th>Customer</th>
+                                        <th>Amount</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:if="${#lists.isEmpty(recentOrders)}" id="dashboardNoOrdersRow">
+                                        <td colspan="4" class="text-center py-3 text-secondary">No orders recorded yet.</td>
+                                    </tr>
+                                    <tr th:each="order, iterStat : ${recentOrders}"
+                                        th:if="${iterStat.index < 5}">
+                                        <td class="fw-bold text-white" th:text="${order.orderNumber}">ORD-12345</td>
+                                        <td th:text="${order.customerName}">Customer</td>
+                                        <td class="fw-bold text-success">$<span th:text="${#numbers.formatDecimal(order.totalAmount, 1, 'COMMA', 2, 'POINT')}">0.00</span></td>
+                                        <td>
+                                            <span class="badge bg-success bg-opacity-25 text-success" th:text="${order.status}">COMPLETED</span>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ======================================================== -->
+        <!-- 1. CATEGORIES MANAGEMENT SECTION                         -->
+        <!-- ======================================================== -->
+        <div id="categoriesSection" class="fino-card mb-4" th:if="${activePage == 'categories'}">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+                <div class="d-flex align-items-center gap-2">
+                    <div style="width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, #6366f1, #ec4899); display: inline-flex; align-items: center; justify-content: center; color: white;">
+                        <i class="bi bi-tag-fill"></i>
+                    </div>
+                    <div>
+                        <h5 class="fw-bold text-white mb-0">Categories Management</h5>
+                        <div class="text-secondary small">Store departments and product catalog groups</div>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" class="btn btn-sm btn-category-gradient rounded-pill px-3"
+                            data-bs-toggle="modal" data-bs-target="#dashboardAddCategoryModal">
+                        <i class="bi bi-plus-circle me-1"></i>Add Category
+                    </button>
+                    <a th:href="@{/products}" class="btn btn-sm btn-outline-success rounded-pill px-3">
+                        <i class="bi bi-box-seam me-1"></i>View Products
+                    </a>
+                </div>
+            </div>
+
+            <!-- Categories Grid -->
+            <div class="row g-3">
+                <div class="col-md-4 col-sm-6" th:each="category : ${categories}">
+                    <div class="p-3 border rounded-3 bg-white h-100 d-flex align-items-center justify-content-between category-card"
+                         style="transition: all 0.2s ease; border-color: #e2e8f0 !important;"
+                         title="Filter products by this category">
+                        <a th:href="@{'/products?category=' + ${category.name}}" class="d-flex align-items-center gap-3 text-decoration-none flex-grow-1">
+                            <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
+                                 style="width: 44px; height: 44px; background: #f3f0ff; color: #7c3aed; font-size: 1.25rem;">
+                                <i th:class="'bi ' + (${category.icon != null and !#strings.isEmpty(category.icon)} ? ${category.icon} : 'bi-tag')"></i>
+                            </div>
+                            <div>
+                                <div class="fw-bold text-dark" th:text="${category.name}">Category Name</div>
+                                <div class="text-secondary small"
+                                     th:text="${categoryCounts.getOrDefault(category.name, 0)} + ' items available'">0 items available</div>
+                            </div>
+                        </a>
+                        <div class="d-flex align-items-center gap-1 ms-2">
+                            <a th:href="@{'/products?category=' + ${category.name}}" class="btn btn-sm btn-outline-primary rounded-pill px-2 py-1" title="Filter products by this category">
+                                <i class="bi bi-funnel"></i>
+                            </a>
+                            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-1"
+                                    data-bs-toggle="modal" data-bs-target="#dashboardEditCategoryModal"
+                                    th:attr="data-id=${category.id},data-name=${category.name},data-icon=${category.icon}"
+                                    title="Edit category">
+                                <i class="bi bi-pencil"></i>
+                            </button>
+                            <form th:action="@{'/categories/delete/' + ${category.id}}" method="post" style="display:inline;"
+                                  onsubmit="return confirm('Delete this category?');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-1" title="Delete category">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ======================================================== -->
+        <!-- 2. PRODUCTS MANAGEMENT SECTION (PRODUCT PAGE ONLY)       -->
+        <!-- ======================================================== -->
+        <div id="productsSection" class="fino-card mb-4" th:if="${activePage == 'products'}">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+                <div>
+                    <h5 class="fw-bold text-white mb-1">
+                        <i class="bi bi-box-seam text-success me-2"></i>Products Management
+                    </h5>
+                    <div class="text-secondary small">
+                        Manage your store products, pricing, stock, and descriptions directly from the dashboard
+                    </div>
+                </div>
+                <button type="button" class="btn btn-sm btn-success rounded-pill px-3"
+                        data-bs-toggle="modal" data-bs-target="#dashboardAddProductModal">
+                    <i class="bi bi-plus-circle me-1"></i>Add Product
+                </button>
+            </div>
+
+            <!-- Products Table -->
+            <div class="table-responsive">
+                <table class="table table-dark table-hover align-middle mb-0">
+                    <thead>
+                        <tr class="text-secondary small">
+                            <th style="width: 60px;">Image</th>
+                            <th>Product Name</th>
+                            <th>Category</th>
+                            <th>Price</th>
+                            <th>Stock Status</th>
+                            <th class="text-end pe-3">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="productsTableBody">
+                        <tr th:if="${#lists.isEmpty(products)}" id="emptyProductsRow">
+                            <td colspan="6" class="text-center py-4 text-secondary">
+                                <i class="bi bi-inbox fs-2 d-block mb-2 text-muted"></i>
+                                No products available yet. Click <strong>Add Product</strong> to add one!
+                            </td>
+                        </tr>
+                        <tr th:each="product : ${products}"
+                            class="product-table-row"
+                            th:attr="data-product-id=${product.id},
+                                     data-product-name=${product.name},
+                                     data-product-category=${product.category},
+                                     data-product-desc=${product.description},
+                                     data-product-price=${product.price},
+                                     data-product-stock=${product.stock},
+                                     data-product-badge=${product.badge != null ? product.badge : ''},
+                                     data-product-type=${product.type != null ? product.type : ''},
+                                     data-product-color=${product.color != null ? product.color : ''},
+                                     data-product-material=${product.material != null ? product.material : ''},
+                                     data-product-created-at=${product.createdAt != null ? product.createdAt : ''}">
+                            <td>
+                                <img th:if="${product.imageUrl != null and !#strings.isEmpty(product.imageUrl)}"
+                                     th:src="${product.imageUrl}"
+                                     alt="product"
+                                     class="product-thumb"
+                                     onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex';">
+                                <div class="product-thumb-placeholder"
+                                     th:style="${product.imageUrl != null and !#strings.isEmpty(product.imageUrl)} ? 'display:none;' : 'display:inline-flex;'">
+                                    <i class="bi bi-box-seam"></i>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="fw-bold text-white" th:text="${product.name}">Product Name</span>
+                                    <span th:if="${product.badge != null and !#strings.isEmpty(product.badge)}"
+                                          class="badge bg-warning bg-opacity-25 text-warning border border-warning border-opacity-25 small"
+                                          style="font-size: 0.68rem;"
+                                          th:text="${product.badge}">Badge</span>
+                                </div>
+                                <div class="d-flex align-items-center gap-2 mt-1">
+                                    <span class="badge bg-light text-muted border small" style="font-size: 0.68rem;" th:text="'SKU-' + ${product.id}">SKU-1</span>
+                                    <span class="text-secondary small text-truncate" style="max-width: 280px;" th:text="${product.description}">Product description</span>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="badge bg-light text-dark border" th:text="${product.category}">Category</span>
+                            </td>
+                            <td class="fw-bold text-success">
+                                $<span th:text="${#numbers.formatDecimal(product.price, 1, 'COMMA', 2, 'POINT')}">0.00</span>
+                            </td>
+                            <td>
+                                <span th:if="${product.stock > 10}" class="badge bg-success bg-opacity-25 text-success" th:text="${product.stock} + ' in stock'">10 in stock</span>
+                                <span th:if="${product.stock > 0 and product.stock <= 10}" class="badge bg-warning bg-opacity-25 text-warning" th:text="${product.stock} + ' low stock'">5 low stock</span>
+                                <span th:if="${product.stock <= 0}" class="badge bg-danger bg-opacity-25 text-danger">Out of stock</span>
+                            </td>
+                            <td class="text-end pe-3">
+                                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 me-1"
+                                        data-bs-toggle="modal" data-bs-target="#dashboardEditProductModal"
+                                        th:attr="data-id=${product.id},data-name=${product.name},data-category=${product.category},data-description=${product.description},data-price=${product.price},data-stock=${product.stock},data-badge=${product.badge}">
+                                    <i class="bi bi-pencil me-1"></i>Edit
+                                </button>
+                                <form th:action="@{'/products/delete/' + ${product.id}}" method="post" style="display:inline;"
+                                      onsubmit="return confirm('Are you sure you want to delete this product?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3">
+                                        <i class="bi bi-trash me-1"></i>Delete
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        <tr id="noProductsMatchRow" style="display: none;">
+                            <td colspan="6" class="text-center py-4 text-secondary">
+                                <i class="bi bi-search fs-3 d-block mb-2 text-muted"></i>
+                                No products match your search or filter criteria.
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ======================================================== -->
+        <!-- 3. RECENT ORDERS SECTION (ORDERS PAGE ONLY)              -->
+        <!-- ======================================================== -->
+        <div id="ordersSection" class="fino-card mb-4" th:if="${activePage == 'orders'}">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h5 class="fw-bold text-white mb-1"><i class="bi bi-bag-check-fill text-success me-2"></i>Recent Orders</h5>
+                    <div class="text-secondary small">Latest customer orders and payment details</div>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-dark table-hover align-middle mb-0">
+                    <thead>
+                        <tr class="text-secondary small">
+                            <th>Order #</th>
+                            <th>Customer</th>
+                            <th>Delivery Address</th>
+                            <th>Payment</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                            <th class="text-end pe-3">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:if="${#lists.isEmpty(recentOrders)}">
+                            <td colspan="7" class="text-center py-4 text-secondary">
+                                No orders yet. Visit <a th:href="@{/shop}" class="text-success" target="_blank">Shopcart</a> to place an order!
+                            </td>
+                        </tr>
+                        <tr th:each="order : ${recentOrders}">
+                            <td class="fw-bold text-white" th:text="${order.orderNumber}">ORD-12345</td>
+                            <td>
+                                <div class="fw-semibold text-white" th:text="${order.customerName}">Alex Robert</div>
+                                <div class="text-secondary small" th:text="${order.email}">alex@gmail.com</div>
+                            </td>
+                            <td class="text-secondary small" th:text="${order.city} + ', ' + ${order.zipCode}">Austin, 78222</td>
+                            <td>
+                                <span class="badge bg-secondary" th:text="${order.paymentMethod}">Cash on Delivery</span>
+                                <div class="small text-secondary mt-1" th:text="${order.paymentStatus}">UNPAID</div>
+                            </td>
+                            <td class="fw-bold text-success">$<span th:text="${#numbers.formatDecimal(order.totalAmount, 1, 'COMMA', 2, 'POINT')}">549.00</span></td>
+                            <td>
+                                <span class="badge"
+                                      th:classappend="${order.status == 'COMPLETED'} ? 'bg-success bg-opacity-25 text-success' : (${order.status == 'CANCELLED'} ? 'bg-danger bg-opacity-25 text-danger' : 'bg-warning bg-opacity-25 text-warning')"
+                                      th:text="${order.status}">COMPLETED</span>
+                            </td>
+                            <td class="text-end pe-3">
+                                <div class="d-inline-flex align-items-center gap-1 flex-wrap justify-content-end">
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-primary rounded-pill px-2 py-1 view-order-details-btn"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#dashboardOrderDetailModal"
+                                            th:attr="data-order-id=${order.id}"
+                                            title="View order details">
+                                        <i class="bi bi-eye"></i>
+                                    </button>
+                                    <form th:if="${order.status == 'PLACED' or order.status == 'PROCESSING' or order.status == 'SHIPPED'}"
+                                          th:action="@{'/orders/' + ${order.id} + '/status'}"
+                                          method="post"
+                                          class="d-inline-flex align-items-center gap-1">
+                                        <select name="status" class="form-select form-select-sm" style="width: auto; min-width: 125px;">
+                                            <option th:if="${order.status == 'PLACED'}" value="PROCESSING">PROCESSING</option>
+                                            <option th:if="${order.status == 'PLACED' and order.paymentStatus != 'PAID'}" value="CANCELLED">CANCELLED</option>
+                                            <option th:if="${order.status == 'PROCESSING'}" value="SHIPPED">SHIPPED</option>
+                                            <option th:if="${order.status == 'PROCESSING' or order.status == 'SHIPPED'}" value="COMPLETED">COMPLETED</option>
+                                        </select>
+                                        <button type="submit" class="btn btn-sm btn-outline-success rounded-pill px-2 py-1" title="Update status">
+                                            <i class="bi bi-check-lg"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </main>
+</div>
+
+<!-- Modal Add Product -->
+<div class="modal fade" id="dashboardAddProductModal" tabindex="-1"
+     aria-labelledby="dashboardAddProductModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form th:action="@{/products/add}" method="post" enctype="multipart/form-data">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold" id="dashboardAddProductModalLabel">Add New Product</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="dashboardProductName" class="form-label">Product Name</label>
+                        <input id="dashboardProductName" type="text" name="name" class="form-control"
+                               placeholder="e.g. Laptop" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="dashboardProductCategory" class="form-label">Category</label>
+                        <select id="dashboardProductCategory" name="category" class="form-select" required>
+                            <option value="" selected disabled>Choose a category</option>
+                            <option th:each="category : ${categories}"
+                                    th:value="${category.name}"
+                                    th:text="${category.name}">Laptop</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="dashboardProductDescription" class="form-label">Description</label>
+                        <textarea id="dashboardProductDescription" name="description" class="form-control"
+                                  rows="2" placeholder="Product details"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label for="dashboardProductImage" class="form-label">Upload Image</label>
+                        <input id="dashboardProductImage" type="file" name="image" class="form-control"
+                               accept="image/jpeg,image/png,image/webp,image/gif">
+                        <div class="form-text">Optional. JPEG, PNG, WebP, or GIF; maximum 5 MB.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="dashboardProductBadge" class="form-label">Badge / Label <span class="text-secondary small">(Optional)</span></label>
+                        <select id="dashboardProductBadge" name="badge" class="form-select">
+                            <option value="">&mdash; No Badge &mdash;</option>
+                            <option value="Popular">&#x1F525; Popular</option>
+                            <option value="Best Seller">&#x2B50; Best Seller</option>
+                            <option value="Hot Deal">&#x1F3F7;&#xFE0F; Hot Deal</option>
+                            <option value="Sale">&#x1F389; Sale</option>
+                            <option value="Trending">&#x1F4C8; Trending</option>
+                            <option value="New">&#x2728; New</option>
+                            <option value="30% Off">30% Off</option>
+                            <option value="50% Off">50% Off</option>
+                        </select>
+                    </div>
+                    <div class="row">
+                        <div class="col-sm-6 mb-3">
+                            <label for="dashboardProductPrice" class="form-label">Price ($)</label>
+                            <input id="dashboardProductPrice" type="number" step="0.01" min="0.01"
+                                   name="price" class="form-control" placeholder="49.99" required>
+                        </div>
+                        <div class="col-sm-6 mb-3">
+                            <label for="dashboardProductStock" class="form-label">Stock Quantity</label>
+                            <input id="dashboardProductStock" type="number" min="0" name="stock"
+                                   class="form-control" value="10" required>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success rounded-pill px-3">Save Product</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Edit Product -->
+<div class="modal fade" id="dashboardEditProductModal" tabindex="-1"
+     aria-labelledby="dashboardEditProductModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form id="dashboardEditProductForm" method="post" enctype="multipart/form-data">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold" id="dashboardEditProductModalLabel">Edit Product</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="editProductName" class="form-label">Product Name</label>
+                        <input id="editProductName" type="text" name="name" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="editProductCategory" class="form-label">Category</label>
+                        <select id="editProductCategory" name="category" class="form-select" required>
+                            <option value="" disabled>Choose a category</option>
+                            <option th:each="category : ${categories}"
+                                    th:value="${category.name}"
+                                    th:text="${category.name}">Category</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="editProductDescription" class="form-label">Description</label>
+                        <textarea id="editProductDescription" name="description" class="form-control" rows="2"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label for="editProductImage" class="form-label">Upload Image</label>
+                        <input id="editProductImage" type="file" name="image" class="form-control"
+                               accept="image/jpeg,image/png,image/webp,image/gif">
+                        <div class="form-text">Optional. Leave empty to keep current image. Maximum 5 MB.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="editProductBadge" class="form-label">Badge / Label <span class="text-secondary small">(Optional)</span></label>
+                        <select id="editProductBadge" name="badge" class="form-select">
+                            <option value="">&mdash; No Badge &mdash;</option>
+                            <option value="Popular">&#x1F525; Popular</option>
+                            <option value="Best Seller">&#x2B50; Best Seller</option>
+                            <option value="Hot Deal">&#x1F3F7;&#xFE0F; Hot Deal</option>
+                            <option value="Sale">&#x1F389; Sale</option>
+                            <option value="Trending">&#x1F4C8; Trending</option>
+                            <option value="New">&#x2728; New</option>
+                            <option value="30% Off">30% Off</option>
+                            <option value="50% Off">50% Off</option>
+                        </select>
+                    </div>
+                    <div class="row">
+                        <div class="col-sm-6 mb-3">
+                            <label for="editProductPrice" class="form-label">Price ($)</label>
+                            <input id="editProductPrice" type="number" step="0.01" min="0.01"
+                                   name="price" class="form-control" required>
+                        </div>
+                        <div class="col-sm-6 mb-3">
+                            <label for="editProductStock" class="form-label">Stock Quantity</label>
+                            <input id="editProductStock" type="number" min="0" name="stock"
+                                   class="form-control" required>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary rounded-pill px-3">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Add Category -->
+<div class="modal fade" id="dashboardAddCategoryModal" tabindex="-1"
+     aria-labelledby="dashboardAddCategoryModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form th:action="@{/categories/add}" method="post">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold" id="dashboardAddCategoryModalLabel">
+                        <i class="bi bi-tag-fill text-primary me-2"></i>Add New Category
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="newCategoryName" class="form-label">Category Name</label>
+                        <input id="newCategoryName" type="text" name="name" class="form-control"
+                               placeholder="e.g. Smartwatch, Gaming, Shoes..." required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="newCategoryIcon" class="form-label">Category Icon</label>
+                        <select id="newCategoryIcon" name="icon" class="form-select">
+                            <option value="bi-tag">bi-tag (Tag)</option>
+                            <option value="bi-laptop">bi-laptop (Laptop)</option>
+                            <option value="bi-headphones">bi-headphones (Headphone)</option>
+                            <option value="bi-phone">bi-phone (Smartphone)</option>
+                            <option value="bi-smartwatch">bi-smartwatch (Watch)</option>
+                            <option value="bi-tv">bi-tv (Television)</option>
+                            <option value="bi-controller">bi-controller (Gaming)</option>
+                            <option value="bi-camera">bi-camera (Camera)</option>
+                            <option value="bi-handbag">bi-handbag (Bag)</option>
+                            <option value="bi-book">bi-book (Book)</option>
+                            <option value="bi-lamp">bi-lamp (Furniture)</option>
+                            <option value="bi-bag-dash">bi-bag-dash (Shoes / Apparel)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-category-gradient rounded-pill px-3">Create Category</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Edit Category -->
+<div class="modal fade" id="dashboardEditCategoryModal" tabindex="-1"
+     aria-labelledby="dashboardEditCategoryModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form id="dashboardEditCategoryForm" method="post">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold" id="dashboardEditCategoryModalLabel">
+                        <i class="bi bi-pencil-square text-primary me-2"></i>Edit Category
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="editCategoryName" class="form-label">Category Name</label>
+                        <input id="editCategoryName" type="text" name="name" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="editCategoryIcon" class="form-label">Category Icon</label>
+                        <select id="editCategoryIcon" name="icon" class="form-select">
+                            <option value="bi-tag">bi-tag (Tag)</option>
+                            <option value="bi-laptop">bi-laptop (Laptop)</option>
+                            <option value="bi-headphones">bi-headphones (Headphone)</option>
+                            <option value="bi-phone">bi-phone (Smartphone)</option>
+                            <option value="bi-smartwatch">bi-smartwatch (Watch)</option>
+                            <option value="bi-tv">bi-tv (Television)</option>
+                            <option value="bi-controller">bi-controller (Gaming)</option>
+                            <option value="bi-camera">bi-camera (Camera)</option>
+                            <option value="bi-handbag">bi-handbag (Bag)</option>
+                            <option value="bi-book">bi-book (Book)</option>
+                            <option value="bi-lamp">bi-lamp (Furniture)</option>
+                            <option value="bi-bag-dash">bi-bag-dash (Shoes / Apparel)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary rounded-pill px-3">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Order Details -->
+<div class="modal fade" id="dashboardOrderDetailModal" tabindex="-1"
+     aria-labelledby="dashboardOrderDetailModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="dashboardOrderDetailModalLabel">
+                    <i class="bi bi-receipt text-success me-2"></i>Order Details <span id="detailOrderNumber" class="text-success"></span>
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="detailOrderError" class="alert alert-danger d-none" role="alert"></div>
+                <div class="row g-3 mb-3 small">
+                    <div class="col-md-6">
+                        <div class="p-3 bg-light rounded-3 h-100">
+                            <div class="fw-bold mb-1">Customer &amp; Shipping</div>
+                            <div><strong>Name:</strong> <span id="detailCustomerName">-</span></div>
+                            <div><strong>Email:</strong> <span id="detailCustomerEmail">-</span></div>
+                            <div><strong>Phone:</strong> <span id="detailCustomerPhone">-</span></div>
+                            <div><strong>Address:</strong> <span id="detailShippingAddress">-</span></div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="p-3 bg-light rounded-3 h-100">
+                            <div class="fw-bold mb-1">Order &amp; Payment</div>
+                            <div><strong>Order Status:</strong> <span id="detailOrderStatus" class="badge bg-secondary">-</span></div>
+                            <div><strong>Payment Method:</strong> <span id="detailPaymentMethod">-</span></div>
+                            <div><strong>Payment Status:</strong> <span id="detailPaymentStatus" class="badge bg-secondary">-</span></div>
+                            <div><strong>Total:</strong> $<span id="detailOrderTotal" class="fw-bold text-success">0.00</span></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead>
+                            <tr class="text-secondary small">
+                                <th>Product</th>
+                                <th class="text-end">Price</th>
+                                <th class="text-center">Qty</th>
+                                <th class="text-end">Subtotal</th>
+                            </tr>
+                        </thead>
+                        <tbody id="detailOrderItemsBody">
+                            <tr><td colspan="4" class="text-center text-secondary py-3">Loading order items...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary rounded-pill px-3" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // Interactive report filters for the dashboard and products table
+    const searchInput = document.getElementById('reportSearchInput');
+    const categoryFilter = document.getElementById('reportCategoryFilter');
+    const statusFilter = document.getElementById('reportStatusFilter');
+    const stockFilter = document.getElementById('reportStockFilter');
+    const transfersFilter = document.getElementById('reportTransfersFilter');
+    const timeframeFilter = document.getElementById('reportTimeframeFilter');
+    const btnReset = document.getElementById('btnResetFilters');
+    const badgeEl = document.getElementById('reportFilterBadge');
+    const statusTextEl = document.getElementById('reportFilterStatusText');
+    const tableBody = document.getElementById('productsTableBody');
+    const noProductsMatch = document.getElementById('noProductsMatchRow');
+    const orderRows = Array.from(document.querySelectorAll('.dashboard-recent-order-row'));
+    const noOrdersMatch = document.getElementById('dashboardNoOrdersMatchRow');
+
+    function applyReportFilters() {
+        const productRows = Array.from(document.querySelectorAll('.product-table-row'));
+        const totalCount = productRows.length;
+        const searchVal = (searchInput ? searchInput.value : '').toLowerCase().trim();
+        const catVal = (categoryFilter ? categoryFilter.value : '').toLowerCase().trim();
+        const statusVal = (statusFilter ? statusFilter.value : '').toLowerCase().trim();
+        const stockVal = (stockFilter ? stockFilter.value : '').toLowerCase().trim();
+        const transfersVal = (transfersFilter ? transfersFilter.value : '').toLowerCase().trim();
+        const timeframeVal = (timeframeFilter ? timeframeFilter.value : '').toLowerCase().trim();
+
+        const productFiltersActive = Boolean(searchVal || catVal || statusVal || stockVal);
+        const isFiltered = productFiltersActive || Boolean(timeframeVal);
+        const now = new Date();
+        let timeframeStart = null;
+        if (timeframeVal === 'today') {
+            timeframeStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        } else if (timeframeVal === 'week') {
+            timeframeStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            timeframeStart.setDate(timeframeStart.getDate() - ((timeframeStart.getDay() + 6) % 7));
+        } else if (timeframeVal === 'month') {
+            timeframeStart = new Date(now.getFullYear(), now.getMonth(), 1);
+        } else if (timeframeVal === 'year') {
+            timeframeStart = new Date(now.getFullYear(), 0, 1);
+        }
+        let visibleRows = [];
+
+        productRows.forEach(row => {
+            const id = (row.getAttribute('data-product-id') || '').toLowerCase();
+            const name = (row.getAttribute('data-product-name') || '').toLowerCase();
+            const cat = (row.getAttribute('data-product-category') || '').toLowerCase();
+            const desc = (row.getAttribute('data-product-desc') || '').toLowerCase();
+            const badge = (row.getAttribute('data-product-badge') || '').toLowerCase();
+            const type = (row.getAttribute('data-product-type') || '').toLowerCase();
+            const color = (row.getAttribute('data-product-color') || '').toLowerCase();
+            const material = (row.getAttribute('data-product-material') || '').toLowerCase();
+            const price = parseFloat(row.getAttribute('data-product-price') || '0');
+            const stock = parseInt(row.getAttribute('data-product-stock') || '0', 10);
+            const createdAtValue = row.getAttribute('data-product-created-at');
+            const createdAt = createdAtValue ? new Date(createdAtValue) : null;
+
+            // 1. Search Filter (Asset name, SKU, custodian/color, description, type, category)
+            let matchSearch = true;
+            if (searchVal) {
+                matchSearch = name.includes(searchVal) ||
+                              desc.includes(searchVal) ||
+                              cat.includes(searchVal) ||
+                              id.includes(searchVal) ||
+                              badge.includes(searchVal) ||
+                              type.includes(searchVal) ||
+                              color.includes(searchVal) ||
+                              material.includes(searchVal) ||
+                              ('sku-' + id).includes(searchVal);
+            }
+
+            // 2. Category Filter
+            let matchCat = true;
+            if (catVal) {
+                matchCat = (cat === catVal);
+            }
+
+            // 3. Asset Status Filter
+            let matchStatus = true;
+            if (statusVal === 'in_stock') {
+                matchStatus = (stock > 0);
+            } else if (statusVal === 'low_stock') {
+                matchStatus = (stock > 0 && stock <= 10);
+            } else if (statusVal === 'out_of_stock') {
+                matchStatus = (stock === 0);
+            } else if (statusVal === 'popular') {
+                matchStatus = badge.includes('popular') || type.includes('popular');
+            } else if (statusVal === 'best_seller') {
+                matchStatus = badge.includes('best seller') || badge.includes('best');
+            }
+
+            // 4. Stock Level Filter
+            let matchStock = true;
+            if (stockVal === 'high') {
+                matchStock = (stock > 25);
+            } else if (stockVal === 'medium') {
+                matchStock = (stock >= 10 && stock <= 25);
+            } else if (stockVal === 'low') {
+                matchStock = (stock >= 1 && stock < 10);
+            } else if (stockVal === 'out') {
+                matchStock = (stock === 0);
+            }
+
+            const matchTimeframe = !timeframeStart ||
+                (createdAt !== null && !Number.isNaN(createdAt.getTime()) &&
+                 createdAt >= timeframeStart && createdAt <= now);
+
+            if (matchSearch && matchCat && matchStatus && matchStock && matchTimeframe) {
+                row.style.display = '';
+                visibleRows.push({ row, id, name, cat, price, stock });
+            } else {
+                row.style.display = 'none';
+            }
+        });
+
+        // 5. Sorting (Transfers)
+        if (tableBody && transfersVal && visibleRows.length > 1) {
+            if (transfersVal === 'price_asc') {
+                visibleRows.sort((a, b) => a.price - b.price);
+            } else if (transfersVal === 'price_desc') {
+                visibleRows.sort((a, b) => b.price - a.price);
+            } else if (transfersVal === 'stock_asc') {
+                visibleRows.sort((a, b) => a.stock - b.stock);
+            } else if (transfersVal === 'stock_desc') {
+                visibleRows.sort((a, b) => b.stock - a.stock);
+            } else if (transfersVal === 'name_asc') {
+                visibleRows.sort((a, b) => a.name.localeCompare(b.name));
+            }
+
+            visibleRows.forEach(item => {
+                if (noProductsMatch) {
+                    tableBody.insertBefore(item.row, noProductsMatch);
+                } else {
+                    tableBody.appendChild(item.row);
+                }
+            });
+        }
+
+        const count = visibleRows.length;
+        const visibleProductIds = new Set(visibleRows.map(item => item.id));
+
+        const matchingCategoryCounts = new Map();
+        visibleRows.forEach(item => {
+            if (item.cat) {
+                const categoryKey = item.cat.toLowerCase();
+                matchingCategoryCounts.set(categoryKey, (matchingCategoryCounts.get(categoryKey) || 0) + 1);
+            }
+        });
+        document.querySelectorAll('.dashboard-category-row').forEach(row => {
+            const categoryName = (row.getAttribute('data-category-name') || '').toLowerCase();
+            const matchingCount = matchingCategoryCounts.get(categoryName) || 0;
+            const itemCount = row.querySelector('.dashboard-category-item-count');
+            const defaultVisible = row.getAttribute('data-default-visible') === 'true';
+            row.style.display = isFiltered ? (matchingCount > 0 ? '' : 'none') : (defaultVisible ? '' : 'none');
+            if (itemCount) {
+                itemCount.textContent = isFiltered
+                    ? String(matchingCount)
+                    : (itemCount.getAttribute('data-default-count') || '0');
+            }
+        });
+
+        const categoryCount = document.getElementById('dashboardCategoryCount');
+        const manageCategoryCount = document.getElementById('dashboardManageCategoryCount');
+        const totalCategoryCount = categoryFilter ? Math.max(0, categoryFilter.options.length - 1) : 0;
+        const visibleCategoryCount = isFiltered ? matchingCategoryCounts.size : totalCategoryCount;
+        if (categoryCount) categoryCount.textContent = String(visibleCategoryCount);
+        if (manageCategoryCount) manageCategoryCount.textContent = String(visibleCategoryCount);
+
+        const productCount = document.getElementById('dashboardProductCount');
+        const manageProductCount = document.getElementById('dashboardManageProductCount');
+        if (productCount) productCount.textContent = String(count);
+        if (manageProductCount) manageProductCount.textContent = String(count);
+
+        const matchingOrderRows = [];
+        orderRows.forEach(row => {
+            const createdAtValue = row.getAttribute('data-order-created-at');
+            const createdAt = createdAtValue ? new Date(createdAtValue) : null;
+            const matchesTimeframe = !timeframeStart ||
+                (createdAt !== null && !Number.isNaN(createdAt.getTime()) &&
+                 createdAt >= timeframeStart && createdAt <= now);
+            const matchesProducts = !productFiltersActive ||
+                Array.from(row.querySelectorAll('.dashboard-order-product-ref')).some(reference =>
+                    visibleProductIds.has((reference.getAttribute('data-product-id') || '').toLowerCase()));
+            if (matchesTimeframe && matchesProducts) {
+                matchingOrderRows.push(row);
+            }
+            row.style.display = 'none';
+        });
+
+        matchingOrderRows.slice(0, 5).forEach(row => {
+            row.style.display = '';
+        });
+        if (noOrdersMatch) {
+            noOrdersMatch.style.display = orderRows.length > 0 && matchingOrderRows.length === 0 ? '' : 'none';
+        }
+
+        const matchingOrderCount = matchingOrderRows.length;
+        const orderCount = document.getElementById('dashboardOrderCount');
+        const manageOrderCount = document.getElementById('dashboardManageOrderCount');
+        const recentOrderCount = document.getElementById('dashboardRecentOrdersCount');
+        if (orderCount) orderCount.textContent = String(matchingOrderCount);
+        if (manageOrderCount) manageOrderCount.textContent = String(matchingOrderCount);
+        if (recentOrderCount) recentOrderCount.textContent = String(matchingOrderCount);
+
+        const revenueElement = document.getElementById('dashboardSalesRevenue');
+        if (revenueElement) {
+            const revenue = matchingOrderRows.reduce((total, row) => {
+                if ((row.getAttribute('data-order-status') || '').toLowerCase() !== 'completed') {
+                    return total;
+                }
+                return total + (parseFloat(row.getAttribute('data-order-total') || '0') || 0);
+            }, 0);
+            revenueElement.textContent = new Intl.NumberFormat('en-US', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            }).format(revenue);
+        }
+
+        // 6. Update Status Badge & Message (Exact style from screenshot)
+        if (badgeEl && statusTextEl) {
+            if (!isFiltered) {
+                badgeEl.innerHTML = '<i class="bi bi-card-checklist me-1"></i>Showing All ' + count + ' Products';
+                badgeEl.style.backgroundColor = '#4f46e5';
+                statusTextEl.textContent = 'Dashboard totals, orders, and all products are visible';
+            } else if (count > 0) {
+                badgeEl.innerHTML = '<i class="bi bi-card-checklist me-1"></i>Showing ' + count + ' of ' + totalCount + ' Products';
+                badgeEl.style.backgroundColor = '#087f5b';
+                statusTextEl.textContent = count + ' products and ' + matchingOrderCount +
+                    ' orders match the selected dashboard filters';
+            } else {
+                badgeEl.innerHTML = '<i class="bi bi-exclamation-circle me-1"></i>0 Products Found';
+                badgeEl.style.backgroundColor = '#dc2626';
+                statusTextEl.textContent = 'No products match; ' + matchingOrderCount + ' orders match the selected filters.';
+            }
+        }
+
+        if (noProductsMatch) {
+            noProductsMatch.style.display = (totalCount > 0 && count === 0) ? '' : 'none';
+        }
+    }
+
+    // Reset Filters Button Handler
+    if (btnReset) {
+        btnReset.addEventListener('click', function() {
+            if (searchInput) searchInput.value = '';
+            if (categoryFilter) categoryFilter.value = '';
+            if (statusFilter) statusFilter.value = '';
+            if (stockFilter) stockFilter.value = '';
+            if (transfersFilter) transfersFilter.value = '';
+            if (timeframeFilter) timeframeFilter.value = '';
+            applyReportFilters();
+        });
+    }
+
+    // Attach listeners to all filter controls
+    [searchInput, categoryFilter, statusFilter, stockFilter, transfersFilter, timeframeFilter].forEach(el => {
+        if (!el) return;
+        el.addEventListener('input', applyReportFilters);
+        el.addEventListener('change', applyReportFilters);
+    });
+
+    // Check query params on page load (e.g. /products?category=Laptop)
+    document.addEventListener('DOMContentLoaded', function() {
+        if (!tableBody) return;
+        const urlParams = new URLSearchParams(window.location.search);
+        const cat = urlParams.get('category');
+        if (cat && categoryFilter) {
+            categoryFilter.value = cat;
+        }
+        applyReportFilters();
+    });
+
+    // Populate Edit Product modal
+    const editModal = document.getElementById('dashboardEditProductModal');
+    if (editModal) {
+        editModal.addEventListener('show.bs.modal', function (event) {
+            const button = event.relatedTarget;
+            if (!button) return;
+            const form = document.getElementById('dashboardEditProductForm');
+            form.action = '/products/edit/' + button.getAttribute('data-id');
+            document.getElementById('editProductName').value = button.getAttribute('data-name') || '';
+            document.getElementById('editProductCategory').value = button.getAttribute('data-category') || '';
+            document.getElementById('editProductDescription').value = button.getAttribute('data-description') || '';
+            document.getElementById('editProductPrice').value = button.getAttribute('data-price') || '';
+            document.getElementById('editProductStock').value = button.getAttribute('data-stock') || '';
+            document.getElementById('editProductBadge').value = button.getAttribute('data-badge') || '';
+        });
+    }
+
+    // Populate Edit Category modal
+    const editCategoryModal = document.getElementById('dashboardEditCategoryModal');
+    if (editCategoryModal) {
+        editCategoryModal.addEventListener('show.bs.modal', function (event) {
+            const button = event.relatedTarget;
+            if (!button) return;
+            const form = document.getElementById('dashboardEditCategoryForm');
+            form.action = '/categories/edit/' + button.getAttribute('data-id');
+            document.getElementById('editCategoryName').value = button.getAttribute('data-name') || '';
+            const iconSelect = document.getElementById('editCategoryIcon');
+            const iconValue = button.getAttribute('data-icon') || 'bi-tag';
+            iconSelect.value = Array.from(iconSelect.options).some(opt => opt.value === iconValue) ? iconValue : 'bi-tag';
+        });
+    }
+
+    // Load Order Details modal via GET /api/orders/{id}
+    const orderDetailModal = document.getElementById('dashboardOrderDetailModal');
+    if (orderDetailModal) {
+        orderDetailModal.addEventListener('show.bs.modal', async function (event) {
+            const button = event.relatedTarget;
+            if (!button) return;
+            const orderId = button.getAttribute('data-order-id');
+            const errorEl = document.getElementById('detailOrderError');
+            const itemsBody = document.getElementById('detailOrderItemsBody');
+            errorEl.classList.add('d-none');
+            errorEl.textContent = '';
+            document.getElementById('detailOrderNumber').textContent = '';
+            itemsBody.innerHTML = '<tr><td colspan="4" class="text-center text-secondary py-3">Loading order items...</td></tr>';
+
+            try {
+                const response = await fetch('/api/orders/' + encodeURIComponent(orderId), { credentials: 'same-origin' });
+                if (!response.ok) {
+                    throw new Error('Unable to load order details (' + response.status + ')');
+                }
+                const order = await response.json();
+                document.getElementById('detailOrderNumber').textContent = order.orderNumber || '';
+                document.getElementById('detailCustomerName').textContent = order.customerName || '-';
+                document.getElementById('detailCustomerEmail').textContent = order.email || '-';
+                document.getElementById('detailCustomerPhone').textContent = order.phoneNumber || '-';
+                const addressParts = [order.address, order.city, order.zipCode].filter(Boolean);
+                document.getElementById('detailShippingAddress').textContent = addressParts.length ? addressParts.join(', ') : '-';
+                document.getElementById('detailOrderStatus').textContent = order.status || '-';
+                document.getElementById('detailPaymentMethod').textContent = order.paymentMethod || '-';
+                document.getElementById('detailPaymentStatus').textContent = order.paymentStatus || '-';
+                document.getElementById('detailOrderTotal').textContent = Number(order.totalAmount || 0).toFixed(2);
+
+                itemsBody.textContent = '';
+                const items = Array.isArray(order.items) ? order.items : [];
+                if (items.length === 0) {
+                    const emptyRow = document.createElement('tr');
+                    const emptyCell = document.createElement('td');
+                    emptyCell.colSpan = 4;
+                    emptyCell.className = 'text-center text-secondary py-3';
+                    emptyCell.textContent = 'No order items found.';
+                    emptyRow.appendChild(emptyCell);
+                    itemsBody.appendChild(emptyRow);
+                } else {
+                    items.forEach(item => {
+                        const row = document.createElement('tr');
+                        const nameCell = document.createElement('td');
+                        nameCell.textContent = item.productName || ('Product #' + item.productId);
+                        const priceCell = document.createElement('td');
+                        priceCell.className = 'text-end';
+                        priceCell.textContent = '$' + Number(item.price || 0).toFixed(2);
+                        const qtyCell = document.createElement('td');
+                        qtyCell.className = 'text-center';
+                        qtyCell.textContent = String(item.quantity || 0);
+                        const subCell = document.createElement('td');
+                        subCell.className = 'text-end fw-semibold';
+                        subCell.textContent = '$' + Number(item.subtotal || 0).toFixed(2);
+                        row.append(nameCell, priceCell, qtyCell, subCell);
+                        itemsBody.appendChild(row);
+                    });
+                }
+            } catch (err) {
+                errorEl.textContent = err.message;
+                errorEl.classList.remove('d-none');
+                itemsBody.textContent = '';
+            }
+        });
+    }
+</script>
+</body>
+</html>

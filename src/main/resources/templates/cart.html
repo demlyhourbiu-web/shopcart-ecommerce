@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Your Cart - Shopcart</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --brand-green: #003d29;
+            --brand-green-hover: #00291b;
+        }
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #f8f9fa;
+        }
+        .cart-card {
+            background: #ffffff;
+            border-radius: 18px;
+            border: 1px solid #eef0f3;
+            padding: 18px 20px;
+            box-shadow: 0 4px 14px rgba(20, 32, 48, 0.035);
+        }
+        .item-thumb {
+            width: 58px;
+            height: 52px;
+            flex: 0 0 58px;
+            background-color: #f4f6f8;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 4px;
+        }
+        .item-thumb img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+        .cart-items-table th {
+            color: #677386;
+            font-size: 0.82rem;
+            font-weight: 700;
+            white-space: nowrap;
+            border-bottom: 1px solid #e8ebef;
+            padding: 10px 8px;
+        }
+        .cart-items-table td {
+            vertical-align: middle;
+            padding: 10px 8px;
+            border-bottom: 1px solid #e8ebef;
+        }
+        .cart-items-table tbody tr:last-child td {
+            border-bottom: 0;
+        }
+        .cart-items-table {
+            width: 100%;
+            min-width: 650px;
+            table-layout: fixed;
+        }
+        .cart-items-table .cart-product-name {
+            display: block;
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .cart-items-table .cart-action-cell {
+            white-space: nowrap;
+        }
+        .cart-items-table th:first-child,
+        .cart-items-table td:first-child {
+            padding-left: 4px;
+        }
+        .cart-quantity-stepper {
+            display: inline-flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 126px;
+            height: 38px;
+            padding: 2px;
+            border: 1px solid #e6e9ef;
+            border-radius: 22px;
+            background: #f8f8fc;
+        }
+        .cart-quantity-stepper button {
+            width: 30px;
+            height: 30px;
+            flex: 0 0 30px;
+            border: 1px solid #e2e6ed;
+            border-radius: 50%;
+            background: #ffffff;
+            color: #273344;
+            line-height: 1;
+            transition: all 0.15s ease;
+        }
+        .cart-quantity-stepper button:not(:disabled):hover {
+            color: #003d29;
+            border-color: #003d29;
+        }
+        .cart-quantity-stepper button:disabled {
+            cursor: not-allowed;
+            opacity: 0.45;
+        }
+        .cart-quantity-value {
+            min-width: 48px;
+            text-align: center;
+            font-weight: 600;
+            color: #333d4b;
+        }
+        .cart-items-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #202a36;
+        }
+        .btn-clear-cart {
+            border-color: #e7eaf0;
+            color: #4b5563;
+            padding: 5px 11px;
+            font-size: 0.78rem;
+            font-weight: 600;
+        }
+        .btn-clear-cart:hover {
+            background: #f7f8fa;
+            border-color: #d7dce4;
+            color: #202a36;
+        }
+        .btn-remove-cart-item {
+            padding: 4px 10px;
+            font-size: 0.78rem;
+            white-space: nowrap;
+        }
+        @media (max-width: 767.98px) {
+            .cart-card {
+                padding: 14px;
+            }
+            .cart-items-table {
+                min-width: 0;
+            }
+            .cart-items-table th,
+            .cart-items-table td {
+                padding: 8px 4px;
+                font-size: 0.72rem;
+            }
+            .item-thumb {
+                width: 42px;
+                height: 42px;
+                flex-basis: 42px;
+            }
+            .cart-items-table td:first-child .d-flex {
+                gap: 6px !important;
+            }
+            .cart-product-name {
+                font-size: 0.75rem;
+            }
+            .cart-items-table td:first-child .small {
+                font-size: 0.62rem !important;
+            }
+            .cart-quantity-stepper {
+                width: 82px;
+                height: 34px;
+                padding: 2px;
+            }
+            .cart-quantity-stepper button {
+                width: 26px;
+                height: 26px;
+                flex-basis: 26px;
+            }
+            .cart-quantity-value {
+                min-width: 20px;
+                font-size: 0.75rem;
+            }
+            .btn-remove-cart-item {
+                width: 30px;
+                height: 30px;
+                padding: 0;
+                font-size: 0;
+            }
+            .btn-remove-cart-item i {
+                margin: 0 !important;
+                font-size: 0.75rem;
+            }
+        }
+        .btn-brand {
+            background-color: var(--brand-green);
+            color: #ffffff;
+            font-weight: 700;
+            padding: 12px 28px;
+            border-radius: 50px;
+            text-decoration: none;
+            display: inline-block;
+            border: none;
+        }
+        .btn-brand:hover {
+            background-color: var(--brand-green-hover);
+            color: #ffffff;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar navbar-expand-lg bg-white border-bottom py-3">
+    <div class="container">
+        <a class="navbar-brand fw-bold text-dark d-flex align-items-center gap-2" th:href="@{/shop}">
+            <i class="bi bi-cart3 text-success fs-4"></i>
+            <span>Shopcart</span>
+        </a>
+        <div class="d-flex align-items-center gap-3">
+            <a th:href="@{/shop}" class="text-decoration-none text-muted small fw-semibold">
+                <i class="bi bi-arrow-left me-1"></i>Continue Shopping
+            </a>
+            <a th:if="${isAdmin}" th:href="@{/dashboard}" class="badge bg-dark px-3 py-2 text-decoration-none rounded-pill">
+                <i class="bi bi-grid-fill text-success me-1"></i>Finotive Admin
+            </a>
+        </div>
+    </div>
+</nav>
+
+<div class="container my-5">
+    <h3 class="fw-bold mb-4">Your Shopping Cart</h3>
+
+    <div class="row g-4">
+        <div class="col-12">
+            <div class="cart-card shadow-sm" id="cartItemsPanel">
+                <div th:if="${#lists.isEmpty(cart.items)}" class="text-center py-5">
+                    <i class="bi bi-cart-x fs-1 text-muted d-block mb-3"></i>
+                    <h5>Your cart is currently empty</h5>
+                    <p class="text-muted">Explore our top headphone selections and add items to your cart.</p>
+                    <a th:href="@{/shop}" class="btn-brand mt-2">Explore Shopcart</a>
+                </div>
+
+                <div th:unless="${#lists.isEmpty(cart.items)}">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="cart-items-title mb-0">Items</h5>
+                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill btn-clear-cart" id="clearCartButton">
+                            <i class="bi bi-trash3 me-1"></i>Clear Cart
+                        </button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table cart-items-table align-middle mb-0">
+                            <colgroup>
+                                <col style="width: 35%">
+                                <col style="width: 17%">
+                                <col style="width: 20%">
+                                <col style="width: 16%">
+                                <col style="width: 12%">
+                            </colgroup>
+                            <thead>
+                                <tr>
+                                    <th>Product</th>
+                                    <th class="text-end">Price</th>
+                                    <th class="text-center">Qty</th>
+                                    <th class="text-end">Total</th>
+                                    <th class="text-end">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="cart-item-row" th:each="item : ${cart.items}" th:attr="data-product-id=${item.productId},data-max-stock=${item.stock}">
+                                    <td>
+                                        <div class="d-flex align-items-center gap-3">
+                                            <div class="item-thumb">
+                                                <img th:src="${item.imageUrl}" th:alt="${item.productName}">
+                                            </div>
+                                            <div class="cart-product-info">
+                                                <h6 class="cart-product-name fw-bold mb-1" th:text="${item.productName}" th:title="${item.productName}">Product Name</h6>
+                                                <div class="text-muted small">
+                                                    <span th:if="${item.auctionId != null}" class="badge bg-success bg-opacity-10 text-success me-1">Auction Win</span>
+                                                    <span th:text="'Product ID: #' + ${item.productId}">Product ID: #2</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="text-end text-nowrap">$<span th:text="${#numbers.formatDecimal(item.price, 1, 'COMMA', 2, 'POINT')}">549.00</span></td>
+                                    <td class="text-center">
+                                        <div class="cart-quantity-stepper" th:if="${item.auctionId == null}">
+                                            <button type="button" class="cart-quantity-step" data-step="-1"
+                                                    th:disabled="${item.quantity <= 1}"
+                                                    th:attr="aria-label='Decrease quantity for ' + ${item.productName}">−</button>
+                                            <span class="cart-quantity-value" th:text="${item.quantity}">1</span>
+                                            <button type="button" class="cart-quantity-step" data-step="1"
+                                                    th:disabled="${item.quantity >= 99 or item.quantity >= item.stock}"
+                                                    th:attr="aria-label='Increase quantity for ' + ${item.productName}">+</button>
+                                        </div>
+                                        <span class="cart-quantity-value" th:if="${item.auctionId != null}" th:text="${item.quantity}">1</span>
+                                    </td>
+                                    <td class="text-end fw-bold text-nowrap">$<span class="cart-item-subtotal" th:text="${#numbers.formatDecimal(item.subtotal, 1, 'COMMA', 2, 'POINT')}">549.00</span></td>
+                                    <td class="text-end cart-action-cell">
+                                        <button type="button" class="btn btn-sm btn-outline-danger rounded-pill btn-remove-cart-item remove-cart-item"
+                                                aria-label="Remove item" title="Remove item">
+                                            <i class="bi bi-x-lg me-1"></i>Remove
+                                        </button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Summary Column -->
+        <div class="col-12 col-xl-5 ms-xl-auto" id="cartSummary" th:unless="${#lists.isEmpty(cart.items)}">
+            <div class="cart-card shadow-sm">
+                <h5 class="fw-bold mb-4">Cart Summary</h5>
+                <div class="d-flex justify-content-between mb-2 small text-muted">
+                    <span>Subtotal</span>
+                    <span>$<span id="cartSubtotal" th:text="${#numbers.formatDecimal(cart.subtotal, 1, 'COMMA', 2, 'POINT')}">549.00</span></span>
+                </div>
+                <div class="d-flex justify-content-between mb-2 small text-muted">
+                    <span>Estimated Shipping</span>
+                    <span class="text-success fw-bold">FREE</span>
+                </div>
+                <hr>
+                <div class="d-flex justify-content-between fs-5 fw-bold mb-4">
+                    <span>Total</span>
+                    <span class="text-success">$<span id="cartTotal" th:text="${#numbers.formatDecimal(cart.total, 1, 'COMMA', 2, 'POINT')}">549.00</span></span>
+                </div>
+
+                <a th:href="@{/checkout}" class="btn-brand w-100 text-center">Proceed to Checkout</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+function formatCartMoney(value) {
+    return Number(value).toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    });
+}
+
+function showEmptyCart() {
+    document.getElementById('cartItemsPanel').innerHTML =
+        '<div class="text-center py-5"><i class="bi bi-cart-x fs-1 text-muted d-block mb-3"></i>' +
+        '<h5>Your cart is currently empty</h5>' +
+        '<p class="text-muted">Explore our top headphone selections and add items to your cart.</p>' +
+        '<a href="/shop" class="btn-brand mt-2">Explore Shopcart</a></div>';
+    const summary = document.getElementById('cartSummary');
+    if (summary) summary.remove();
+}
+
+function updateCartTotals(cart) {
+    document.getElementById('cartSubtotal').textContent = formatCartMoney(cart.subtotal);
+    document.getElementById('cartTotal').textContent = formatCartMoney(cart.total);
+}
+
+document.querySelectorAll('.cart-quantity-step').forEach(function(button) {
+    button.addEventListener('click', async function() {
+        const row = button.closest('.cart-item-row');
+        const value = row.querySelector('.cart-quantity-value');
+        const controls = row.querySelectorAll('.cart-quantity-step');
+        const quantity = Number(value.textContent) + Number(button.dataset.step);
+        if (quantity < 1 || quantity > 99 || quantity > Number(row.dataset.maxStock)) return;
+        controls.forEach(function(control) { control.disabled = true; });
+
+        try {
+            const response = await fetch('/cart/update', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: new URLSearchParams({
+                    productId: row.dataset.productId,
+                    quantity: quantity
+                })
+            });
+            if (!response.ok) throw new Error('HTTP error ' + response.status);
+
+            const cart = await response.json();
+            value.textContent = cart.quantity;
+            controls[0].disabled = cart.quantity <= 1;
+            controls[1].disabled = cart.quantity >= 99 || cart.quantity >= cart.stock;
+            row.querySelector('.cart-item-subtotal').textContent = formatCartMoney(cart.itemSubtotal);
+            updateCartTotals(cart);
+        } catch (error) {
+            console.error('Could not update cart quantity:', error);
+            window.alert('Could not update quantity. Please try again.');
+            const currentQuantity = Number(value.textContent);
+            controls[0].disabled = currentQuantity <= 1;
+            controls[1].disabled = currentQuantity >= 99
+                || currentQuantity >= Number(row.dataset.maxStock);
+        }
+    });
+});
+
+document.querySelectorAll('.remove-cart-item').forEach(function(button) {
+    button.addEventListener('click', async function() {
+        const row = button.closest('.cart-item-row');
+        button.disabled = true;
+        try {
+            const response = await fetch('/cart/remove/' + encodeURIComponent(row.dataset.productId), {
+                method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            if (!response.ok) throw new Error('HTTP error ' + response.status);
+
+            const cart = await response.json();
+            row.remove();
+            if (cart.empty) {
+                showEmptyCart();
+            } else {
+                updateCartTotals(cart);
+            }
+        } catch (error) {
+            console.error('Could not remove cart item:', error);
+            window.alert('Could not remove item. Please try again.');
+            button.disabled = false;
+        }
+    });
+});
+
+const clearCartButton = document.getElementById('clearCartButton');
+if (clearCartButton) {
+    clearCartButton.addEventListener('click', async function() {
+        if (!window.confirm('Are you sure you want to clear your cart?')) return;
+        clearCartButton.disabled = true;
+        try {
+            const response = await fetch('/cart/clear', {
+                method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            if (!response.ok) throw new Error('HTTP error ' + response.status);
+            await response.json();
+            showEmptyCart();
+        } catch (error) {
+            console.error('Could not clear cart:', error);
+            window.alert('Could not clear cart. Please try again.');
+            clearCartButton.disabled = false;
+        }
+    });
+}
+</script>
+</body>
+</html>
