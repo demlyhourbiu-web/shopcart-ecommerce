@@ -136,6 +136,18 @@ public class AuthController {
     // Old dashboard redirected to dedicated FinotiveDashboardController
 
 
+    // Privacy Policy Page
+    @GetMapping("/privacy")
+    public String privacyPage() {
+        return "privacy";
+    }
+
+    // Terms of Service Page
+    @GetMapping("/terms")
+    public String termsPage() {
+        return "terms";
+    }
+
     // Logout (supports both GET and POST)
     @RequestMapping(value = "/logout", method = {RequestMethod.GET, RequestMethod.POST})
     public String logout(HttpSession session, HttpServletResponse response) {
