@@ -1,35 +1,49 @@
 package com.example.myproject.twd.service;
 
-import jakarta.mail.Session;
-import jakarta.mail.internet.MimeMessage;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.client.ClientHttpRequest;
+import org.springframework.http.client.ClientHttpRequestFactory;
+import org.springframework.http.client.ClientHttpResponse;
+import org.springframework.mock.http.client.MockClientHttpRequest;
+import org.springframework.mock.http.client.MockClientHttpResponse;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.web.client.RestClient;
 
+import java.io.IOException;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
-import java.util.Properties;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
 
 class OtpVerificationServiceTest {
 
     @Test
-    void createAndVerifyOtpFlowWorks() throws Exception {
-        JavaMailSender mailSender = mock(JavaMailSender.class);
-        MimeMessage mimeMessage = new MimeMessage(Session.getInstance(new Properties()));
-        when(mailSender.createMimeMessage()).thenReturn(mimeMessage);
+    void createAndVerifyOtpFlowWorks() throws IOException {
+        AtomicReference<String> capturedBody = new AtomicReference<>("");
 
-        @SuppressWarnings("unchecked")
-        ObjectProvider<JavaMailSender> provider = mock(ObjectProvider.class);
-        when(provider.getIfAvailable()).thenReturn(mailSender);
+        ClientHttpRequestFactory requestFactory = new ClientHttpRequestFactory() {
+            @Override
+            public ClientHttpRequest createRequest(URI uri, HttpMethod httpMethod) {
+                return new MockClientHttpRequest(httpMethod, uri) {
+                    @Override
+                    protected ClientHttpResponse executeInternal() throws IOException {
+                        capturedBody.set(getBodyAsString(StandardCharsets.UTF_8));
+                        return new MockClientHttpResponse(new byte[0], HttpStatus.CREATED);
+                    }
+                };
+            }
+        };
 
-        OtpVerificationService service = new OtpVerificationService(provider);
-        ReflectionTestUtils.setField(service, "mailUsername", "shopcart.sender@gmail.com");
-        ReflectionTestUtils.setField(service, "mailPassword", "app-password-secret");
+        RestClient.Builder restClientBuilder = RestClient.builder().requestFactory(requestFactory);
+
+        OtpVerificationService service = new OtpVerificationService(restClientBuilder);
+        ReflectionTestUtils.setField(service, "brevoApiKey", "xkeysib-test-secret");
         ReflectionTestUtils.setField(service, "mailFrom", "shopcart.sender@gmail.com");
+        ReflectionTestUtils.setField(service, "senderName", "Shopcart");
         ReflectionTestUtils.setField(service, "expirationSeconds", 300L);
         ReflectionTestUtils.setField(service, "resendCooldownSeconds", 30L);
 
@@ -39,10 +53,13 @@ class OtpVerificationServiceTest {
                 "Real User",
                 "login");
 
-        verify(mailSender).send(mimeMessage);
-        String subject = mimeMessage.getSubject();
-        assertNotNull(subject);
-        String otpCode = subject.substring(subject.length() - 6);
+        assertNotNull(pending);
+        String payload = capturedBody.get();
+        assertNotNull(payload);
+        assertFalse(payload.isBlank());
+
+        String otpCode = extractSixDigitOtp(payload);
+        assertNotNull(otpCode);
         assertTrue(otpCode.matches("\\d{6}"));
 
         assertEquals(OtpVerificationService.OtpCheckResult.INVALID, service.verifyOtp(pending, "000000"));
@@ -60,5 +77,13 @@ class OtpVerificationServiceTest {
                 Instant.now().minusSeconds(60),
                 5);
         assertEquals(OtpVerificationService.OtpCheckResult.EXPIRED, service.verifyOtp(expired, otpCode));
+    }
+
+    private String extractSixDigitOtp(String text) {
+        java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("\\b(\\d{6})\\b").matcher(text);
+        if (matcher.find()) {
+            return matcher.group(1);
+        }
+        return null;
     }
 }
