@@ -97,11 +97,19 @@ public class GoogleAuthController {
 
         try {
             GoogleUserProfile profile = googleAuthService.fetchGoogleUserProfile(code);
-            PendingGoogleOtp pending = otpVerificationService.createAndSendGoogleOtp(
-                    profile.sub(),
-                    profile.email(),
-                    profile.fullName(),
-                    source != null ? source : "login");
+            String resolvedSource = source != null ? source : "login";
+            PendingGoogleOtp pending = (profile.pictureUrl() != null && !profile.pictureUrl().isBlank())
+                    ? otpVerificationService.createAndSendGoogleOtp(
+                            profile.sub(),
+                            profile.email(),
+                            profile.fullName(),
+                            profile.pictureUrl(),
+                            resolvedSource)
+                    : otpVerificationService.createAndSendGoogleOtp(
+                            profile.sub(),
+                            profile.email(),
+                            profile.fullName(),
+                            resolvedSource);
             session.setAttribute(SESSION_PENDING_OTP, pending);
             redirectAttributes.addFlashAttribute(
                     "success",
@@ -143,10 +151,16 @@ public class GoogleAuthController {
         return switch (result) {
             case VERIFIED -> {
                 session.removeAttribute(SESSION_PENDING_OTP);
-                User user = userService.findOrCreateGoogleUser(
-                        pending.getGoogleSub(),
-                        pending.getEmail(),
-                        pending.getFullName());
+                User user = (pending.getPictureUrl() != null && !pending.getPictureUrl().isBlank())
+                        ? userService.findOrCreateGoogleUser(
+                                pending.getGoogleSub(),
+                                pending.getEmail(),
+                                pending.getFullName(),
+                                pending.getPictureUrl())
+                        : userService.findOrCreateGoogleUser(
+                                pending.getGoogleSub(),
+                                pending.getEmail(),
+                                pending.getFullName());
                 yield AuthSessionSupport.establishLoginSession(request, session, response, user, true);
             }
             case EXPIRED -> {
@@ -189,11 +203,18 @@ public class GoogleAuthController {
         }
 
         try {
-            PendingGoogleOtp refreshed = otpVerificationService.createAndSendGoogleOtp(
-                    pending.getGoogleSub(),
-                    pending.getEmail(),
-                    pending.getFullName(),
-                    pending.getSource());
+            PendingGoogleOtp refreshed = (pending.getPictureUrl() != null && !pending.getPictureUrl().isBlank())
+                    ? otpVerificationService.createAndSendGoogleOtp(
+                            pending.getGoogleSub(),
+                            pending.getEmail(),
+                            pending.getFullName(),
+                            pending.getPictureUrl(),
+                            pending.getSource())
+                    : otpVerificationService.createAndSendGoogleOtp(
+                            pending.getGoogleSub(),
+                            pending.getEmail(),
+                            pending.getFullName(),
+                            pending.getSource());
             session.setAttribute(SESSION_PENDING_OTP, refreshed);
             redirectAttributes.addFlashAttribute(
                     "success",

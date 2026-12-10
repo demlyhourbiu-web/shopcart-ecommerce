@@ -31,11 +31,13 @@ public class AuctionApiController {
 
     @GetMapping
     public List<Auction> getAll() {
+        auctionService.closeExpiredAuctions();
         return auctionService.getAuctions();
     }
 
     @GetMapping("/{id}")
     public Auction getById(@PathVariable Long id) {
+        auctionService.closeExpiredAuctions();
         return auctionService.getAuction(id);
     }
 
@@ -67,16 +69,23 @@ public class AuctionApiController {
         return ResponseEntity.noContent().build();
     }
 
+    @PostMapping("/{id}/publish")
+    public Auction publish(@PathVariable Long id, HttpSession session) {
+        apiAccess.requireAdmin(session);
+        return auctionService.publishAuction(id);
+    }
+
     @PostMapping("/{id}/close")
     public ResponseEntity<AuctionWinner> close(@PathVariable Long id, HttpSession session) {
         apiAccess.requireAdmin(session);
-        return auctionService.closeAuction(id)
+        return auctionService.closeAuctionManually(id)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.noContent().build());
     }
 
     @GetMapping("/{id}/bids")
     public List<Bid> getBids(@PathVariable Long id) {
+        auctionService.closeExpiredAuctions();
         return auctionService.getBids(id);
     }
 

@@ -945,6 +945,9 @@
             <a th:if="${isAdmin}" th:href="@{/dashboard}" class="badge bg-light text-dark px-2 py-1 text-decoration-none rounded-pill">
                 <i class="bi bi-grid-fill text-success me-1"></i>Finotive Admin
             </a>
+            <a th:if="${isAdmin}" th:href="@{/admin/modules}" class="badge bg-light text-dark px-2 py-1 text-decoration-none rounded-pill">
+                <i class="bi bi-boxes text-success me-1"></i>Modules
+            </a>
         </div>
     </div>
 </div>
@@ -1002,13 +1005,39 @@
                         <button th:if="${username != null}" id="navAccountBtn" type="button"
                                 class="nav-action-btn dropdown-toggle border-0 bg-transparent"
                                 data-bs-toggle="dropdown" aria-expanded="false">
-                            <i class="bi bi-person-check nav-icon text-success"></i>
+                            <img th:if="${profileImageUrl != null}" th:src="${profileImageUrl}" alt="Avatar"
+                                 class="rounded-circle object-fit-cover nav-avatar-img"
+                                 style="width: 28px; height: 28px; border: 1.5px solid #00875a;"
+                                 onerror="this.style.display='none'; if (this.nextElementSibling) this.nextElementSibling.style.display='inline-block';">
+                            <i class="bi bi-person-check nav-icon text-success"
+                               th:style="${profileImageUrl != null} ? 'display:none;' : ''"></i>
                             <span th:text="${username}">Account</span>
                         </button>
                         <ul th:if="${username != null}" class="dropdown-menu dropdown-menu-end shadow-lg border-0 py-2 mt-2">
+                            <li class="px-3 py-2 border-bottom mb-1">
+                                <div class="d-flex align-items-center gap-2">
+                                    <img th:if="${profileImageUrl != null}" th:src="${profileImageUrl}" alt="Avatar"
+                                         class="rounded-circle object-fit-cover flex-shrink-0 border"
+                                         style="width: 36px; height: 36px;">
+                                    <span th:if="${profileImageUrl == null}"
+                                          class="rounded-circle bg-success bg-opacity-10 text-success d-inline-flex align-items-center justify-content-center flex-shrink-0"
+                                          style="width: 36px; height: 36px;">
+                                        <i class="bi bi-person-fill"></i>
+                                    </span>
+                                    <div class="overflow-hidden">
+                                        <div class="fw-bold small text-truncate" th:text="${username}">user</div>
+                                        <div class="text-muted" style="font-size: 0.72rem;" th:text="${isAdmin ? 'Administrator' : 'Member'}">Member</div>
+                                    </div>
+                                </div>
+                            </li>
                             <li th:if="${isAdmin}">
                                 <a class="dropdown-item py-2" th:href="@{/dashboard}">
-                                    <i class="bi bi-grid-fill text-success me-2"></i>Finotive Admin
+                                    <i class="bi bi-speedometer2 text-success me-2"></i>Finotive Admin
+                                </a>
+                            </li>
+                            <li th:if="${isAdmin}">
+                                <a class="dropdown-item py-2" th:href="@{/admin/modules}">
+                                    <i class="bi bi-boxes text-success me-2"></i>Admin Modules
                                 </a>
                             </li>
                             <li>
@@ -1357,6 +1386,15 @@ document.addEventListener('DOMContentLoaded', function() {
         'Add to Wishlist': 'ដាក់ចូលបញ្ជីចូលចិត្ត',
         'Finotive Dark Dashboard (Admin)': 'ផ្ទាំងគ្រប់គ្រង Finotive',
         'Finotive Admin': 'អ្នកគ្រប់គ្រង Finotive',
+        'Admin Modules': 'ម៉ូឌុលគ្រប់គ្រង',
+        'Modules': 'ម៉ូឌុល',
+        'Admin Dashboard': 'ផ្ទាំងគ្រប់គ្រង',
+        'Administrator': 'អ្នកគ្រប់គ្រង',
+        'Profile Information': 'ព័ត៌មានគណនី',
+        'Upload Profile Photo': 'បញ្ចូលរូបភាពគណនី',
+        'Save Profile': 'រក្សាទុកព័ត៌មាន',
+        'Remove Photo': 'លុបរូបភាព',
+        'Change Password': 'ប្តូរពាក្យសម្ងាត់',
         'Checkout': 'ទូទាត់',
         'Auctions': 'ការដេញថ្លៃ',
         'Account': 'គណនី',
@@ -1523,18 +1561,49 @@ document.addEventListener('DOMContentLoaded', function() {
         const fetchedTopRight = doc.getElementById('topBarRight');
         const currentTopRight = document.getElementById('topBarRight');
         if (fetchedTopRight && currentTopRight) {
-            const fetchedAdminBadge = fetchedTopRight.querySelector('a[href="/dashboard"]');
-            const currentAdminBadge = currentTopRight.querySelector('a[href="/dashboard"]');
-            if (fetchedAdminBadge && !currentAdminBadge) {
-                currentTopRight.appendChild(fetchedAdminBadge.cloneNode(true));
-            } else if (!fetchedAdminBadge && currentAdminBadge) {
-                currentAdminBadge.remove();
-            }
+            ['a[href="/dashboard"]', 'a[href="/admin/modules"]'].forEach(function(selector) {
+                const fetchedBadge = fetchedTopRight.querySelector(selector);
+                const currentBadge = currentTopRight.querySelector(selector);
+                if (fetchedBadge && !currentBadge) {
+                    currentTopRight.appendChild(fetchedBadge.cloneNode(true));
+                } else if (!fetchedBadge && currentBadge) {
+                    currentBadge.remove();
+                }
+            });
         }
         const fetchedBadge = doc.querySelector('.navbar-main .badge.bg-success');
         if (fetchedBadge) {
             updateCartBadges(fetchedBadge.textContent.trim());
         }
+    }
+
+    function syncAvatarFromPortal(portalEl) {
+        if (!portalEl) return;
+        const avatarUrl = portalEl.dataset.profileImage || '';
+        const navBtn = document.getElementById('navAccountBtn');
+        const wrap = document.getElementById('navAccountWrap');
+        if (!wrap || !navBtn || navBtn.tagName !== 'BUTTON') return;
+        const existingImg = navBtn.querySelector('.nav-avatar-img');
+        const existingIcon = navBtn.querySelector('.nav-icon');
+        if (avatarUrl) {
+            if (existingImg) {
+                existingImg.src = avatarUrl;
+                existingImg.style.display = 'inline-block';
+            } else {
+                const img = document.createElement('img');
+                img.src = avatarUrl;
+                img.alt = 'Avatar';
+                img.className = 'rounded-circle object-fit-cover nav-avatar-img';
+                img.style.cssText = 'width: 28px; height: 28px; border: 1.5px solid #00875a;';
+                navBtn.insertBefore(img, navBtn.firstChild);
+            }
+            if (existingIcon) existingIcon.style.display = 'none';
+        } else {
+            if (existingImg) existingImg.remove();
+            if (existingIcon) existingIcon.style.display = 'inline-block';
+        }
+        const menuAvatar = wrap.querySelector('.dropdown-menu img');
+        if (menuAvatar && avatarUrl) menuAvatar.src = avatarUrl;
     }
 
     function resetHeaderToGuest() {
@@ -1546,8 +1615,9 @@ document.addEventListener('DOMContentLoaded', function() {
         }
         const topRight = document.getElementById('topBarRight');
         if (topRight) {
-            const adminBadge = topRight.querySelector('a[href="/dashboard"]');
-            if (adminBadge) adminBadge.remove();
+            topRight.querySelectorAll('a[href="/dashboard"], a[href="/admin/modules"]').forEach(function(el) {
+                el.remove();
+            });
         }
         updateCartBadges(0);
     }
@@ -1721,6 +1791,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const portalEl = doc.getElementById('accountPageContent') || doc.getElementById('myOrdersPageContent');
             if (!portalEl) return false;
             pageContent.innerHTML = '<div class="portal-view-shell">' + portalEl.outerHTML + '</div>';
+            syncAvatarFromPortal(portalEl);
         } else {
             return false;
         }
@@ -1882,6 +1953,19 @@ document.addEventListener('DOMContentLoaded', function() {
     // Delegated interactive handlers inside #shop-page-content (Checkout, Cart, Product Detail)
     const shopPageContent = document.getElementById('shop-page-content');
     if (shopPageContent) {
+        // Live avatar file preview inside SPA-loaded /account view
+        shopPageContent.addEventListener('change', function(e) {
+            const fileInput = e.target.closest('#accAvatarFile');
+            if (!fileInput || !fileInput.files || !fileInput.files[0]) return;
+            const preview = document.getElementById('accountAvatarPreview');
+            const placeholder = document.getElementById('accountAvatarPlaceholder');
+            if (preview) {
+                preview.src = URL.createObjectURL(fileInput.files[0]);
+                preview.style.display = 'block';
+            }
+            if (placeholder) placeholder.style.display = 'none';
+        });
+
         shopPageContent.addEventListener('click', async function(e) {
             // Persistent Wishlist toggle & filter
             const wishlistToggleBtn = e.target.closest('.btn-wishlist[data-product-id]');
@@ -2169,13 +2253,17 @@ document.addEventListener('DOMContentLoaded', function() {
             if (submitBtn) submitBtn.disabled = true;
 
             try {
-                const body = new URLSearchParams(new FormData(authOrBidForm));
-                const response = await fetch(authOrBidForm.action, {
+                const isMultipart = (authOrBidForm.getAttribute('enctype') || '').toLowerCase() === 'multipart/form-data'
+                    || Boolean(authOrBidForm.querySelector('input[type="file"]'));
+                const fetchOptions = {
                     method: 'POST',
                     credentials: 'same-origin',
-                    headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
-                    body: body
-                });
+                    body: isMultipart ? new FormData(authOrBidForm) : new URLSearchParams(new FormData(authOrBidForm))
+                };
+                if (!isMultipart) {
+                    fetchOptions.headers = { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' };
+                }
+                const response = await fetch(authOrBidForm.action, fetchOptions);
 
                 if (!response.ok) throw new Error('HTTP error ' + response.status);
                 const finalUrl = response.url || authOrBidForm.action;
@@ -2243,6 +2331,35 @@ document.addEventListener('DOMContentLoaded', function() {
 
     setActiveNav(window.location.href);
     syncWishlistUI();
+
+    window.setInterval(function () {
+        const countdowns = document.querySelectorAll('#shop-page-content .auction-countdown[data-target-iso]');
+        if (!countdowns.length) return;
+        const pad = function (n) { return String(n).padStart(2, '0'); };
+        countdowns.forEach(function (el) {
+            const target = new Date(el.dataset.targetIso).getTime();
+            if (Number.isNaN(target)) return;
+            const diff = target - Date.now();
+            const label = el.querySelector('.countdown-label') || el;
+            const prefix = el.dataset.mode === 'starts' ? 'Starts in ' : 'Ends in ';
+            if (diff <= 0) {
+                label.textContent = el.dataset.mode === 'starts' ? 'Opening now...' : 'Auction closed - awarding winner...';
+                if (el.dataset.reloadOnExpire === 'true' && el.dataset.reloaded !== 'true') {
+                    el.dataset.reloaded = 'true';
+                    window.setTimeout(function () {
+                        loadSubPage(window.location.href, 'auctions', false);
+                    }, 1200);
+                }
+            } else {
+                const totalSeconds = Math.floor(diff / 1000);
+                const days = Math.floor(totalSeconds / 86400);
+                const hours = Math.floor((totalSeconds % 86400) / 3600);
+                const mins = Math.floor((totalSeconds % 3600) / 60);
+                const secs = totalSeconds % 60;
+                label.textContent = prefix + (days > 0 ? days + 'd ' : '') + pad(hours) + ':' + pad(mins) + ':' + pad(secs);
+            }
+        });
+    }, 1000);
 });
 </script>
 </body>

@@ -1,6 +1,7 @@
 package com.example.myproject.twd.service;
 
 import com.example.myproject.twd.entity.Auction;
+import com.example.myproject.twd.entity.AuctionWinner;
 import com.example.myproject.twd.entity.Bid;
 import com.example.myproject.twd.repository.AuctionRepository;
 import com.example.myproject.twd.repository.AuctionWinnerRepository;
@@ -77,6 +78,73 @@ class AuctionServiceTest {
                 () -> auctionService.placeBid(4L, 11L, new BigDecimal("15.00")));
 
         verify(bidRepository, never()).save(any(Bid.class));
+    }
+
+    @Test
+    void publishAuctionOpensScheduledAuctionForBidding() {
+        Auction scheduled = auction();
+        scheduled.setStatus("SCHEDULED");
+        scheduled.setStartsAt(LocalDateTime.now().plusHours(2));
+        when(auctionRepository.findByIdForUpdate(4L)).thenReturn(Optional.of(scheduled));
+        when(auctionRepository.save(any(Auction.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Auction published = auctionService.publishAuction(4L);
+
+        assertEquals("ACTIVE", published.getStatus());
+        verify(auctionRepository).save(scheduled);
+    }
+
+    @Test
+    void closeAuctionAwardsHighestBidder() {
+        Auction active = auction();
+        Bid highest = new Bid();
+        highest.setId(21L);
+        highest.setAuctionId(4L);
+        highest.setUserId(99L);
+        highest.setAmount(new BigDecimal("85.00"));
+
+        when(auctionRepository.findByIdForUpdate(4L)).thenReturn(Optional.of(active));
+        when(winnerRepository.findByAuctionId(4L)).thenReturn(Optional.empty());
+        when(bidRepository.findFirstByAuctionIdOrderByAmountDescCreatedAtAsc(4L)).thenReturn(Optional.of(highest));
+        when(winnerRepository.save(any(AuctionWinner.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        AuctionWinner awarded = auctionService.closeAuction(4L).orElseThrow();
+
+        assertEquals("ENDED", active.getStatus());
+        assertEquals(99L, awarded.getUserId());
+        assertEquals(21L, awarded.getBidId());
+        assertEquals(new BigDecimal("85.00"), awarded.getAmount());
+    }
+
+    @Test
+    void manualCloseAllowsClosingEarlyBeforeEndTime() {
+        Auction active = auction();
+        when(auctionRepository.findByIdForUpdate(4L)).thenReturn(Optional.of(active));
+        when(winnerRepository.findByAuctionId(4L)).thenReturn(Optional.empty());
+        when(bidRepository.findFirstByAuctionIdOrderByAmountDescCreatedAtAsc(4L)).thenReturn(Optional.empty());
+
+        auctionService.closeAuctionManually(4L);
+
+        assertEquals("ENDED", active.getStatus());
+        verify(auctionRepository).save(active);
+    }
+
+    @Test
+    void manualCloseRejectsAuctionAlreadyEndedOrAutoClosed() {
+        Auction ended = auction();
+        ended.setStatus("ENDED");
+        when(auctionRepository.findByIdForUpdate(4L)).thenReturn(Optional.of(ended));
+
+        assertThrows(ResponseStatusException.class, () -> auctionService.closeAuctionManually(4L));
+
+        Auction expiredButNotSettledYet = auction();
+        expiredButNotSettledYet.setEndsAt(LocalDateTime.now().minusSeconds(5));
+        when(auctionRepository.findByIdForUpdate(4L)).thenReturn(Optional.of(expiredButNotSettledYet));
+        when(winnerRepository.findByAuctionId(4L)).thenReturn(Optional.empty());
+        when(bidRepository.findFirstByAuctionIdOrderByAmountDescCreatedAtAsc(4L)).thenReturn(Optional.empty());
+
+        assertThrows(ResponseStatusException.class, () -> auctionService.closeAuctionManually(4L));
+        assertEquals("ENDED", expiredButNotSettledYet.getStatus());
     }
 
     private Auction auction() {

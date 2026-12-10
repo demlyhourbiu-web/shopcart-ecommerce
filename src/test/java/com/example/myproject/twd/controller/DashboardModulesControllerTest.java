@@ -9,6 +9,7 @@ import com.example.myproject.twd.entity.Payment;
 import com.example.myproject.twd.repository.BidRepository;
 import com.example.myproject.twd.repository.CustomerRepository;
 import com.example.myproject.twd.repository.PaymentRepository;
+import com.example.myproject.twd.repository.UserRepository;
 import com.example.myproject.twd.service.AuctionService;
 import com.example.myproject.twd.service.DashboardDataService;
 import org.junit.jupiter.api.BeforeEach;
@@ -52,6 +53,9 @@ class DashboardModulesControllerTest {
     @MockitoBean
     private BidRepository bidRepository;
 
+    @MockitoBean
+    private UserRepository userRepository;
+
     @BeforeEach
     void setUp() {
         doAnswer(invocation -> {
@@ -71,6 +75,11 @@ class DashboardModulesControllerTest {
         customer.setFullName("Test Buyer");
         customer.setEmail("buyer@example.com");
         when(customerRepository.findAll()).thenReturn(List.of(customer));
+
+        User sampleUser = new User("buyer", "buyer@example.com", "encoded");
+        sampleUser.setId(5L);
+        sampleUser.setFullName("Test Buyer");
+        when(userRepository.findAll()).thenReturn(List.of(sampleUser));
 
         Payment payment = new Payment();
         payment.setId(2L);
@@ -117,6 +126,21 @@ class DashboardModulesControllerTest {
                     .andExpect(view().name("dashboard-modules"))
                     .andExpect(model().attribute("module", module));
         }
+
+        mockMvc.perform(get("/admin/modules/customers").session(session))
+                .andExpect(status().isOk())
+                .andExpect(model().attributeExists("managedCustomers", "registeredUsers"));
+    }
+
+    @Test
+    void redirectsBaseAdminModulesUrlToCustomersModuleForAdministrator() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+        session.setAttribute("username", "admin");
+        when(dashboardDataService.isAdmin("admin")).thenReturn(true);
+
+        mockMvc.perform(get("/admin/modules").session(session))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/admin/modules/customers"));
     }
 
     @Test

@@ -20,11 +20,13 @@ public class AuctionWinnerApiController {
 
     @GetMapping
     public List<AuctionWinner> getAll() {
+        auctionService.closeExpiredAuctions();
         return auctionService.getWinners();
     }
 
     @GetMapping("/{auctionId}")
     public AuctionWinner getForAuction(@PathVariable Long auctionId) {
+        auctionService.closeExpiredAuctions();
         return auctionService.getWinner(auctionId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Auction winner not found"));
     }

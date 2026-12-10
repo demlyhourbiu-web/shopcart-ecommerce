@@ -12,8 +12,8 @@ import com.example.myproject.twd.service.PaymentStart;
 import com.example.myproject.twd.service.ShoppingCartService;
 import com.example.myproject.twd.service.UserService;
 import jakarta.servlet.http.HttpSession;
-import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -47,6 +47,19 @@ public class CartController {
         this.userService = userService;
     }
 
+    private boolean isAjax(String requestedWith) {
+        return "XMLHttpRequest".equalsIgnoreCase(requestedWith);
+    }
+
+    private ResponseEntity<Map<String, Object>> unauthorizedJson(String message) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of(
+                "success", false,
+                "requiresLogin", true,
+                "loginUrl", "/login",
+                "message", message
+        ));
+    }
+
     private CartDto getCart(HttpSession session) {
         return shoppingCartService.resolveWebCart(session);
     }
@@ -59,9 +72,16 @@ public class CartController {
             @RequestParam(required = false, defaultValue = "shop") String redirect,
             @RequestHeader(value = "X-Requested-With", required = false) String requestedWith,
             HttpSession session) {
+        if (!AuthSessionSupport.isAuthenticated(session)) {
+            if (isAjax(requestedWith)) {
+                return unauthorizedJson("Please log in first to add items to your cart.");
+            }
+            return AuthSessionSupport.redirectToLogin(session, "/shop");
+        }
+
         try {
             CartDto cart = shoppingCartService.addWebItem(session, productId, quantity, color);
-            if ("XMLHttpRequest".equalsIgnoreCase(requestedWith)) {
+            if (isAjax(requestedWith)) {
                 String productName = cart.getItems().stream()
                         .filter(item -> item.getProductId().equals(productId))
                         .map(CartItemDto::getProductName)
@@ -74,7 +94,7 @@ public class CartController {
                 ));
             }
         } catch (ResponseStatusException e) {
-            if ("XMLHttpRequest".equalsIgnoreCase(requestedWith)) {
+            if (isAjax(requestedWith)) {
                 HttpStatus status = HttpStatus.resolve(e.getStatusCode().value());
                 if (status == HttpStatus.NOT_FOUND) {
                     return ResponseEntity.badRequest().body(Map.of(
@@ -102,6 +122,9 @@ public class CartController {
             @RequestParam Long productId,
             @RequestParam Integer quantity,
             HttpSession session) {
+        if (!AuthSessionSupport.isAuthenticated(session)) {
+            return AuthSessionSupport.redirectToLogin(session, "/cart");
+        }
         shoppingCartService.updateWebItem(session, productId, quantity);
         return "redirect:/checkout";
     }
@@ -112,6 +135,9 @@ public class CartController {
             @RequestParam Long productId,
             @RequestParam Integer quantity,
             HttpSession session) {
+        if (!AuthSessionSupport.isAuthenticated(session)) {
+            return unauthorizedJson("Please log in first to update cart items.");
+        }
         try {
             CartDto cart = shoppingCartService.updateWebItem(session, productId, quantity);
             CartItemDto updatedItem = cart.getItems().stream()
@@ -145,7 +171,7 @@ public class CartController {
 
     private ResponseEntity<Map<String, Object>> cartError(
             String requestedWith, HttpStatus status, String message) {
-        if ("XMLHttpRequest".equalsIgnoreCase(requestedWith)) {
+        if (isAjax(requestedWith)) {
             return ResponseEntity.status(status).body(Map.of("success", false, "message", message));
         }
         throw new ResponseStatusException(status, message);
@@ -153,6 +179,9 @@ public class CartController {
 
     @PostMapping("/cart/remove/{productId}")
     public String removeFromCart(@PathVariable Long productId, HttpSession session) {
+        if (!AuthSessionSupport.isAuthenticated(session)) {
+            return AuthSessionSupport.redirectToLogin(session, "/cart");
+        }
         shoppingCartService.removeWebItem(session, productId);
         return "redirect:/checkout";
     }
@@ -163,6 +192,9 @@ public class CartController {
             @PathVariable Long productId,
             @RequestParam(defaultValue = "1") Integer quantity,
             HttpSession session) {
+        if (!AuthSessionSupport.isAuthenticated(session)) {
+            return unauthorizedJson("Please log in first to modify your cart.");
+        }
         CartDto cart = shoppingCartService.decreaseWebItem(session, productId, quantity);
         return ResponseEntity.ok(Map.of(
                 "success", true,
@@ -173,6 +205,9 @@ public class CartController {
     @PostMapping(value = "/cart/clear", headers = "X-Requested-With=XMLHttpRequest")
     @ResponseBody
     public ResponseEntity<Map<String, Object>> clearCart(HttpSession session) {
+        if (!AuthSessionSupport.isAuthenticated(session)) {
+            return unauthorizedJson("Please log in first to clear your cart.");
+        }
         shoppingCartService.clearWebCart(session);
         return ResponseEntity.ok(Map.of(
                 "success", true,
@@ -187,6 +222,9 @@ public class CartController {
     public ResponseEntity<Map<String, Object>> removeFromCartAjax(
             @PathVariable Long productId,
             HttpSession session) {
+        if (!AuthSessionSupport.isAuthenticated(session)) {
+            return unauthorizedJson("Please log in first to remove cart items.");
+        }
         CartDto cart = shoppingCartService.removeWebItem(session, productId);
         return ResponseEntity.ok(Map.of(
                 "success", true,
@@ -199,6 +237,9 @@ public class CartController {
 
     @GetMapping("/cart")
     public String viewCart(HttpSession session, Model model) {
+        if (!AuthSessionSupport.isAuthenticated(session)) {
+            return AuthSessionSupport.redirectToLogin(session, "/cart");
+        }
         CartDto cart = getCart(session);
         refreshCart(cart);
         model.addAttribute("cart", cart);
@@ -210,14 +251,17 @@ public class CartController {
 
     @GetMapping("/checkout")
     public String checkout(HttpSession session, Model model) {
+        if (!AuthSessionSupport.isAuthenticated(session)) {
+            return AuthSessionSupport.redirectToLogin(session, "/checkout");
+        }
         CartDto cart = getCart(session);
         synchronizePendingPayment(session);
         refreshCart(cart);
         model.addAttribute("cart", cart);
         model.addAttribute("cartCount", cart.getTotalQuantity());
         model.addAttribute("username", session.getAttribute("username"));
-        Object rawUserId = session.getAttribute("userId");
-        if (rawUserId instanceof Long userId) {
+        Long userId = AuthSessionSupport.extractUserId(session);
+        if (userId != null) {
             userService.findById(userId).ifPresent(user -> {
                 String fullName = user.getFullName() != null && !user.getFullName().isBlank()
                         ? user.getFullName()
@@ -243,6 +287,9 @@ public class CartController {
             @RequestParam(defaultValue = "COD") String paymentMethod,
             HttpSession session,
             Model model) {
+        if (!AuthSessionSupport.isAuthenticated(session)) {
+            return AuthSessionSupport.redirectToLogin(session, "/checkout");
+        }
 
         CartDto cart = getCart(session);
         Order pendingOrder = synchronizePendingPayment(session);
@@ -267,7 +314,7 @@ public class CartController {
 
         Order order;
         try {
-            Long sessionUserId = session.getAttribute("userId") instanceof Long uid ? uid : null;
+            Long sessionUserId = AuthSessionSupport.extractUserId(session);
             order = orderLifecycleService.createOrder(
                     cart, customerName, email, phoneNumber, address, city, zipCode, paymentMethod, sessionUserId);
         } catch (ResponseStatusException e) {
@@ -307,6 +354,9 @@ public class CartController {
 
     @GetMapping("/checkout/success/{id}")
     public String orderSuccess(@PathVariable Long id, HttpSession session, Model model) {
+        if (!AuthSessionSupport.isAuthenticated(session)) {
+            return AuthSessionSupport.redirectToLogin(session, "/checkout/success/" + id);
+        }
         Order order = orderRepository.findById(id).orElse(null);
         if (order == null) {
             return "redirect:/shop";
@@ -323,6 +373,9 @@ public class CartController {
             @RequestParam("session_id") String sessionId,
             HttpSession session,
             Model model) {
+        if (!AuthSessionSupport.isAuthenticated(session)) {
+            return AuthSessionSupport.redirectToLogin(session, "/checkout");
+        }
         Order order = findPaymentOrder(orderId, "STRIPE");
         requireSessionOrderAccess(order, session);
         if ("COMPLETED".equals(order.getStatus())) {
@@ -374,6 +427,9 @@ public class CartController {
             @RequestParam("token") String paypalOrderId,
             HttpSession session,
             Model model) {
+        if (!AuthSessionSupport.isAuthenticated(session)) {
+            return AuthSessionSupport.redirectToLogin(session, "/checkout");
+        }
         Order order = findPaymentOrder(orderId, "PAYPAL");
         requireSessionOrderAccess(order, session);
         if ("COMPLETED".equals(order.getStatus())) {
@@ -400,6 +456,9 @@ public class CartController {
             @RequestParam Long orderId,
             HttpSession session,
             Model model) {
+        if (!AuthSessionSupport.isAuthenticated(session)) {
+            return AuthSessionSupport.redirectToLogin(session, "/checkout");
+        }
         Order order = findPaymentOrder(orderId, "PAYWAY");
         requireSessionOrderAccess(order, session);
         if ("COMPLETED".equals(order.getStatus())) {
@@ -440,6 +499,9 @@ public class CartController {
             @PathVariable Long orderId,
             @PathVariable String cancelToken,
             HttpSession session) {
+        if (!AuthSessionSupport.isAuthenticated(session)) {
+            return AuthSessionSupport.redirectToLogin(session, "/checkout");
+        }
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
         if (!cancelToken.equals(order.getPaymentCancelToken())) {
@@ -560,6 +622,7 @@ public class CartController {
 
     private void addAdminFlag(HttpSession session, Model model) {
         model.addAttribute("isAdmin", userService.isAdmin((String) session.getAttribute("username")));
+        model.addAttribute("profileImageUrl", AuthSessionSupport.resolveProfileImageUrl(session, userService));
     }
 
     private void refreshCart(CartDto cart) {

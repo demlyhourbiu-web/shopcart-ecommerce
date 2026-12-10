@@ -56,6 +56,7 @@ public class AuctionController {
             @RequestParam(required = false, defaultValue = "all") String status,
             HttpSession session,
             Model model) {
+        auctionService.closeExpiredAuctions();
         LocalDateTime now = LocalDateTime.now();
         List<Auction> allAuctions = auctionService.getAuctions();
         Map<Long, Product> productsById = productRepository.findAll().stream()
@@ -101,6 +102,7 @@ public class AuctionController {
 
     @GetMapping("/{id}")
     public String auctionDetail(@PathVariable Long id, HttpSession session, Model model) {
+        auctionService.closeExpiredAuctions();
         Auction auction = auctionService.getAuction(id);
         Product product = productRepository.findById(auction.getProductId()).orElse(null);
         List<Bid> bids = auctionService.getBids(id);
@@ -196,6 +198,7 @@ public class AuctionController {
         model.addAttribute("cart", cart);
         model.addAttribute("cartCount", cart.getTotalQuantity());
         model.addAttribute("username", username);
+        model.addAttribute("profileImageUrl", AuthSessionSupport.resolveProfileImageUrl(session, userService));
         model.addAttribute("isAdmin", userService.isAdmin(username));
     }
 

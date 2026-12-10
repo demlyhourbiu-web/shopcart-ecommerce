@@ -37,6 +37,7 @@ public class DataInitializer {
             BankCardRepository cardRepo,
             TransactionRepository transactionRepo,
             UserRepository userRepo,
+            CustomerRepository customerRepo,
             PasswordEncoder passwordEncoder) {
         return args -> {
             // Seed Categories from Image 2
@@ -223,6 +224,22 @@ public class DataInitializer {
                     admin.setCreatedAt(LocalDateTime.now());
                 }
                 userRepo.save(admin);
+            }
+
+            if (customerRepo.count() == 0) {
+                userRepo.findAll().forEach(user -> {
+                    if (user.getEmail() != null && !user.getEmail().isBlank()
+                            && !customerRepo.existsByEmailIgnoreCase(user.getEmail().trim())) {
+                        Customer customer = new Customer();
+                        String displayName = user.getFullName() != null && !user.getFullName().isBlank()
+                                ? user.getFullName().trim()
+                                : user.getUsername();
+                        customer.setFullName(displayName);
+                        customer.setEmail(user.getEmail().trim().toLowerCase(Locale.ROOT));
+                        customer.setPhoneNumber(user.getPhoneNumber());
+                        customerRepo.save(customer);
+                    }
+                });
             }
         };
     }

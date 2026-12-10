@@ -11,9 +11,9 @@ import com.example.myproject.twd.repository.ProductRepository;
 import com.example.myproject.twd.repository.ShoppingCartItemRepository;
 import com.example.myproject.twd.repository.ShoppingCartRepository;
 import jakarta.servlet.http.HttpSession;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
@@ -22,6 +22,8 @@ import java.util.List;
 
 @Service
 public class ShoppingCartService {
+
+    private static final String SESSION_CART_ATTR = "cart";
 
     private final ShoppingCartRepository cartRepository;
     private final ShoppingCartItemRepository itemRepository;
@@ -101,7 +103,6 @@ public class ShoppingCartService {
         Product product = findAvailableProduct(productId);
         ensureStock(product, 1);
 
-        resolveWebCart(session);
         ShoppingCart cart = getOrCreateCart(userId);
         ShoppingCartItem item = itemRepository.findByCartIdAndProductId(cart.getId(), productId)
                 .orElseGet(() -> {
@@ -114,7 +115,7 @@ public class ShoppingCartService {
         item.setAuctionId(auctionId);
         itemRepository.save(item);
         touch(cart);
-        return resolveWebCart(session);
+        return resolveWebCartForUser(session, userId);
     }
 
     @Transactional
@@ -138,87 +139,50 @@ public class ShoppingCartService {
 
     @Transactional
     public CartDto resolveWebCart(HttpSession session) {
+        if (session == null) {
+            return new CartDto();
+        }
+        session.removeAttribute(SESSION_CART_ATTR);
         Object rawUserId = session.getAttribute("userId");
-        if (!(rawUserId instanceof Long userId)) {
-            return getOrInitGuestCart(session);
+        Long userId = null;
+        if (rawUserId instanceof Long id) {
+            userId = id;
+        } else if (rawUserId instanceof Number num) {
+            userId = num.longValue();
         }
-
-        if (!userId.equals(session.getAttribute("cartSyncedUserId"))) {
-            Object existing = session.getAttribute("cart");
-            if (existing instanceof CartDto guestCart && !guestCart.getItems().isEmpty()) {
-                for (CartItemDto item : guestCart.getItems()) {
-                    mergeGuestItem(userId, item.getProductId(), item.getQuantity());
-                }
-            }
-            session.setAttribute("cartSyncedUserId", userId);
+        if (userId == null) {
+            return new CartDto();
         }
-
-        CartDto hydrated = toCartDto(getCart(userId));
-        session.setAttribute("cart", hydrated);
-        return hydrated;
+        return resolveWebCartForUser(session, userId);
     }
 
     @Transactional
     public CartDto addWebItem(HttpSession session, Long productId, Integer quantity, String color) {
+        Long userId = requireSessionUserId(session);
         int qty = quantity == null ? 1 : quantity;
-        if (session.getAttribute("userId") instanceof Long userId) {
-            resolveWebCart(session);
-            add(userId, productId, qty);
-            return resolveWebCart(session);
-        }
-
-        validateQuantity(qty);
-        Product product = findAvailableProduct(productId);
-        CartDto cart = getOrInitGuestCart(session);
-        int currentQuantity = cart.getItems().stream()
-                .filter(item -> item.getProductId().equals(productId))
-                .mapToInt(CartItemDto::getQuantity)
-                .sum();
-        int updatedQuantity = currentQuantity + qty;
-        if (updatedQuantity > 99) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Maximum quantity per product is 99");
-        }
-        ensureStock(product, updatedQuantity);
-        cart.addItem(new CartItemDto(product, qty, color));
-        return cart;
+        add(userId, productId, qty);
+        return resolveWebCartForUser(session, userId);
     }
 
     @Transactional
     public CartDto updateWebItem(HttpSession session, Long productId, Integer quantity) {
+        Long userId = requireSessionUserId(session);
         int qty = quantity == null ? 0 : quantity;
-        if (session.getAttribute("userId") instanceof Long userId) {
-            resolveWebCart(session);
-            update(userId, productId, qty);
-            return resolveWebCart(session);
-        }
-
-        validateQuantity(qty);
-        Product product = findAvailableProduct(productId);
-        ensureStock(product, qty);
-        CartDto cart = getOrInitGuestCart(session);
-        cart.updateQuantity(productId, qty);
-        return cart;
+        update(userId, productId, qty);
+        return resolveWebCartForUser(session, userId);
     }
 
     @Transactional
     public CartDto removeWebItem(HttpSession session, Long productId) {
-        if (session.getAttribute("userId") instanceof Long userId) {
-            resolveWebCart(session);
-            remove(userId, productId);
-            return resolveWebCart(session);
-        }
-        CartDto cart = getOrInitGuestCart(session);
-        cart.removeItem(productId);
-        return cart;
+        Long userId = requireSessionUserId(session);
+        remove(userId, productId);
+        return resolveWebCartForUser(session, userId);
     }
 
     @Transactional
     public CartDto decreaseWebItem(HttpSession session, Long productId, int quantity) {
-        if (quantity <= 0) {
-            return resolveWebCart(session);
-        }
-        if (session.getAttribute("userId") instanceof Long userId) {
-            resolveWebCart(session);
+        Long userId = requireSessionUserId(session);
+        if (quantity > 0) {
             CartView view = getCart(userId);
             view.items().stream()
                     .filter(line -> line.productId().equals(productId))
@@ -231,57 +195,40 @@ public class ShoppingCartService {
                             update(userId, productId, remaining);
                         }
                     });
-            return resolveWebCart(session);
         }
-        CartDto cart = getOrInitGuestCart(session);
-        cart.decreaseQuantity(productId, quantity);
-        return cart;
+        return resolveWebCartForUser(session, userId);
     }
 
     @Transactional
     public void clearWebCart(HttpSession session) {
-        if (session.getAttribute("userId") instanceof Long userId) {
+        if (session == null) {
+            return;
+        }
+        session.removeAttribute(SESSION_CART_ATTR);
+        session.removeAttribute("cartSyncedUserId");
+        Object rawUserId = session.getAttribute("userId");
+        if (rawUserId instanceof Long userId) {
             clear(userId);
-            session.setAttribute("cartSyncedUserId", userId);
         }
-        getOrInitGuestCart(session).clear();
     }
 
-    private CartDto getOrInitGuestCart(HttpSession session) {
-        Object existing = session.getAttribute("cart");
-        if (existing instanceof CartDto cart) {
-            return cart;
+    private Long requireSessionUserId(HttpSession session) {
+        if (session != null) {
+            session.removeAttribute(SESSION_CART_ATTR);
+            Object rawUserId = session.getAttribute("userId");
+            if (rawUserId instanceof Long userId) {
+                return userId;
+            }
         }
-        CartDto cart = new CartDto();
-        session.setAttribute("cart", cart);
-        return cart;
+        throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentication required");
     }
 
-    private void mergeGuestItem(Long userId, Long productId, Integer requestedQty) {
-        if (productId == null || requestedQty == null || requestedQty <= 0) {
-            return;
+    private CartDto resolveWebCartForUser(HttpSession session, Long userId) {
+        CartDto hydrated = toCartDto(getCart(userId));
+        if (session != null) {
+            session.setAttribute(SESSION_CART_ATTR, hydrated);
         }
-        Product product = productRepository.findById(productId)
-                .filter(candidate -> !Boolean.FALSE.equals(candidate.getStatus()))
-                .orElse(null);
-        if (product == null || product.getStock() == null || product.getStock() <= 0) {
-            return;
-        }
-        ShoppingCart cart = getOrCreateCart(userId);
-        ShoppingCartItem item = itemRepository.findByCartIdAndProductId(cart.getId(), productId)
-                .orElseGet(() -> {
-                    ShoppingCartItem newItem = new ShoppingCartItem();
-                    newItem.setCartId(cart.getId());
-                    newItem.setProductId(productId);
-                    newItem.setQuantity(0);
-                    return newItem;
-                });
-        int merged = Math.min(item.getQuantity() + requestedQty, Math.min(99, product.getStock()));
-        if (merged > 0) {
-            item.setQuantity(merged);
-            itemRepository.save(item);
-            touch(cart);
-        }
+        return hydrated;
     }
 
     private CartDto toCartDto(CartView view) {

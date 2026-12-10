@@ -127,6 +127,7 @@ public class GoogleAuthService {
         String sub = asString(userInfo.get("sub"));
         String email = asString(userInfo.get("email"));
         String name = asString(userInfo.get("name"));
+        String picture = asString(userInfo.get("picture"));
         boolean emailVerified = asBoolean(userInfo.get("email_verified"));
 
         if (sub == null || sub.isBlank() || email == null || email.isBlank()) {
@@ -136,7 +137,7 @@ public class GoogleAuthService {
             throw new IllegalStateException("Your Google email address is not verified.");
         }
 
-        return new GoogleUserProfile(sub, email, name != null ? name : "");
+        return new GoogleUserProfile(sub, email, name != null ? name : "", picture);
     }
 
     private String asString(Object value) {
@@ -150,6 +151,9 @@ public class GoogleAuthService {
         return value != null && Boolean.parseBoolean(String.valueOf(value));
     }
 
-    public record GoogleUserProfile(String sub, String email, String fullName) {
+    public record GoogleUserProfile(String sub, String email, String fullName, String pictureUrl) {
+        public GoogleUserProfile(String sub, String email, String fullName) {
+            this(sub, email, fullName, null);
+        }
     }
 }

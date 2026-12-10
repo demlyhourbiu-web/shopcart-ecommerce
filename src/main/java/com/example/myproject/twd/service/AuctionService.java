@@ -121,6 +121,38 @@ public class AuctionService {
     }
 
     @Transactional
+    public Auction publishAuction(Long id) {
+        Auction auction = auctionRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Auction not found"));
+        LocalDateTime now = LocalDateTime.now();
+        if ("ENDED".equals(auction.getStatus()) || !auction.getEndsAt().isAfter(now)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ended auctions cannot be published");
+        }
+        if (auction.getStartsAt().isAfter(now)) {
+            auction.setStartsAt(now);
+        }
+        auction.setStatus("ACTIVE");
+        return auctionRepository.save(auction);
+    }
+
+    @Transactional
+    public Optional<AuctionWinner> closeAuctionManually(Long id) {
+        Auction auction = auctionRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Auction not found"));
+        if ("ENDED".equals(auction.getStatus())) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Auction is already closed and cannot be closed again");
+        }
+        LocalDateTime now = LocalDateTime.now();
+        if (!now.isBefore(auction.getEndsAt())) {
+            closeAuction(id);
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Auction closing time has already passed and it has closed automatically");
+        }
+        return closeAuction(id);
+    }
+
+    @Transactional
     public Optional<AuctionWinner> closeAuction(Long id) {
         Auction auction = auctionRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Auction not found"));
@@ -129,6 +161,10 @@ public class AuctionService {
         }
         auction.setStatus("ENDED");
         auctionRepository.save(auction);
+        Optional<AuctionWinner> existingWinner = winnerRepository.findByAuctionId(id);
+        if (existingWinner.isPresent()) {
+            return existingWinner;
+        }
         Optional<Bid> highestBid = bidRepository.findFirstByAuctionIdOrderByAmountDescCreatedAtAsc(id);
         if (highestBid.isEmpty()) return Optional.empty();
 
@@ -141,7 +177,7 @@ public class AuctionService {
         return Optional.of(winnerRepository.save(winner));
     }
 
-    @Scheduled(fixedDelay = 30_000)
+    @Scheduled(fixedDelay = 1_000)
     @Transactional
     public void closeExpiredAuctions() {
         LocalDateTime now = LocalDateTime.now();

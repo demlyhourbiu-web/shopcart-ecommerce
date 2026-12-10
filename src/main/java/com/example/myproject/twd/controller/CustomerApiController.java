@@ -1,7 +1,9 @@
 package com.example.myproject.twd.controller;
 
 import com.example.myproject.twd.entity.Customer;
+import com.example.myproject.twd.entity.User;
 import com.example.myproject.twd.repository.CustomerRepository;
+import com.example.myproject.twd.repository.UserRepository;
 import com.example.myproject.twd.service.ApiAccess;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
@@ -13,17 +15,24 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 @RestController
 @RequestMapping("/api/customers")
 public class CustomerApiController {
 
     private final CustomerRepository customerRepository;
+    private final UserRepository userRepository;
     private final ApiAccess apiAccess;
 
-    public CustomerApiController(CustomerRepository customerRepository, ApiAccess apiAccess) {
+    public CustomerApiController(
+            CustomerRepository customerRepository,
+            UserRepository userRepository,
+            ApiAccess apiAccess) {
         this.customerRepository = customerRepository;
+        this.userRepository = userRepository;
         this.apiAccess = apiAccess;
     }
 
@@ -48,6 +57,29 @@ public class CustomerApiController {
         Customer customer = new Customer();
         apply(customer, request);
         return ResponseEntity.status(HttpStatus.CREATED).body(customerRepository.save(customer));
+    }
+
+    @PostMapping("/sync-users")
+    public List<Customer> syncUsers(HttpSession session) {
+        apiAccess.requireAdmin(session);
+        List<Customer> created = new ArrayList<>();
+        for (User user : userRepository.findAll()) {
+            if (user.getEmail() == null || user.getEmail().isBlank()) {
+                continue;
+            }
+            String email = user.getEmail().trim().toLowerCase(Locale.ROOT);
+            if (!customerRepository.existsByEmailIgnoreCase(email)) {
+                Customer customer = new Customer();
+                String displayName = user.getFullName() != null && !user.getFullName().isBlank()
+                        ? user.getFullName().trim()
+                        : user.getUsername();
+                customer.setFullName(displayName);
+                customer.setEmail(email);
+                customer.setPhoneNumber(user.getPhoneNumber());
+                created.add(customerRepository.save(customer));
+            }
+        }
+        return created;
     }
 
     @PutMapping("/{id}")

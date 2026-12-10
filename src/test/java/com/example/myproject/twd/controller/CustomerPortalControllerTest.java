@@ -10,6 +10,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -18,13 +20,18 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(CustomerPortalController.class)
+@TestPropertySource(properties = "app.upload-dir=${java.io.tmpdir}/twd-portal-test-uploads")
 class CustomerPortalControllerTest {
 
     @Autowired
@@ -116,5 +123,44 @@ class CustomerPortalControllerTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/account"))
                 .andExpect(flash().attribute("profileSuccess", "Profile updated successfully."));
+    }
+
+    @Test
+    void profileAvatarUploadAndDeleteUpdateSessionAndUser() throws Exception {
+        User user = new User("buyer", "buyer@example.com", "encoded");
+        user.setId(5L);
+        User withAvatar = new User("buyer", "buyer@example.com", "encoded");
+        withAvatar.setId(5L);
+        withAvatar.setProfileImageUrl("/uploads/avatars/avatar.png");
+
+        when(userService.findById(5L)).thenReturn(Optional.of(user));
+        when(userService.updateProfile(5L, "Buyer", "buyer@example.com", "")).thenReturn(user);
+        when(userService.updateProfileImage(eq(5L), any())).thenReturn(withAvatar);
+        when(userService.removeProfileImage(5L)).thenReturn(user);
+
+        MockHttpSession session = new MockHttpSession();
+        session.setAttribute("userId", 5L);
+
+        MockMultipartFile imageFile = new MockMultipartFile(
+                "image", "avatar.png", "image/png", new byte[]{1, 2, 3, 4});
+
+        mockMvc.perform(multipart("/account/profile")
+                        .file(imageFile)
+                        .session(session)
+                        .param("fullName", "Buyer")
+                        .param("email", "buyer@example.com")
+                        .param("phoneNumber", ""))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/account"))
+                .andExpect(flash().attribute("profileSuccess", "Profile updated successfully."));
+
+        assertTrue(String.valueOf(session.getAttribute("profileImageUrl")).startsWith("/uploads/avatars/"));
+
+        mockMvc.perform(post("/account/avatar/delete").session(session))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/account"))
+                .andExpect(flash().attribute("profileSuccess", "Profile image removed successfully."));
+
+        assertNull(session.getAttribute("profileImageUrl"));
     }
 }

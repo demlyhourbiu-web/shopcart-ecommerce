@@ -50,9 +50,16 @@
             <a class="nav-link" th:href="@{/admin/modules/winners}" th:classappend="${module == 'winners'} ? ' active'"><i class="bi bi-trophy me-2"></i>Auction winners</a>
             <a class="nav-link" th:href="@{/admin/modules/rest-api}" th:classappend="${module == 'rest-api'} ? ' active'"><i class="bi bi-braces me-2"></i>REST API</a>
         </nav>
-        <div class="mt-4 pt-3 border-top d-flex align-items-center justify-content-between">
-            <span class="small text-truncate" th:text="${user.fullName != null ? user.fullName : user.username}">Administrator</span>
-            <a class="btn btn-sm btn-outline-danger" th:href="@{/logout}" title="Sign out"><i class="bi bi-box-arrow-right"></i></a>
+        <div class="mt-4 pt-3 border-top d-flex align-items-center justify-content-between gap-2">
+            <a th:href="@{/account}" class="d-flex align-items-center gap-2 text-decoration-none text-dark overflow-hidden" style="min-width: 0;" title="Edit Profile & Image">
+                <img th:if="${user.profileImageUrl != null}" th:src="${user.profileImageUrl}" alt="Avatar"
+                     class="rounded-circle object-fit-cover flex-shrink-0 border" style="width: 32px; height: 32px;">
+                <span th:if="${user.profileImageUrl == null}" class="rounded-circle bg-success bg-opacity-10 text-success d-inline-flex align-items-center justify-content-center flex-shrink-0" style="width: 32px; height: 32px;">
+                    <i class="bi bi-person-fill"></i>
+                </span>
+                <span class="small fw-semibold text-truncate" th:text="${user.fullName != null ? user.fullName : user.username}">Administrator</span>
+            </a>
+            <a class="btn btn-sm btn-outline-danger flex-shrink-0" th:href="@{/logout}" title="Sign out"><i class="bi bi-box-arrow-right"></i></a>
         </div>
     </aside>
 
@@ -72,36 +79,134 @@
         <section th:if="${module == 'customers'}" class="card p-3 p-lg-4">
             <div class="d-flex justify-content-between flex-wrap gap-2 mb-3">
                 <div>
-                    <h2 class="h5 fw-bold mb-1">Customer records</h2>
-                    <div class="small muted">Create, edit, and remove customer contact details.</div>
+                    <h2 class="h5 fw-bold mb-1">All Users &amp; Customers (<span th:text="${registeredUsers != null ? #lists.size(registeredUsers) : 0}">0</span>)</h2>
+                    <div class="small muted">Manage user accounts, profile photos, roles (Admin / Customer), and CRUD actions. Administrators cannot delete themselves.</div>
                 </div>
-                <button class="btn btn-success" type="button" id="resetCustomerForm"><i class="bi bi-plus-lg me-1"></i>New customer</button>
+                <button class="btn btn-success" type="button" id="resetUserForm"><i class="bi bi-person-plus me-1"></i>New user</button>
             </div>
-            <form id="customerForm" class="row g-2 p-3 mb-4 bg-light rounded-3">
-                <input type="hidden" id="customerId">
-                <div class="col-md-4"><label class="form-label small">Full name</label><input id="customerName" class="form-control" maxlength="150" required></div>
-                <div class="col-md-4"><label class="form-label small">Email</label><input id="customerEmail" type="email" class="form-control" maxlength="150" required></div>
-                <div class="col-md-4"><label class="form-label small">Phone</label><input id="customerPhone" class="form-control" maxlength="50"></div>
-                <div class="col-md-5"><label class="form-label small">Address</label><input id="customerAddress" class="form-control" maxlength="255"></div>
-                <div class="col-md-3"><label class="form-label small">City</label><input id="customerCity" class="form-control" maxlength="100"></div>
-                <div class="col-md-4 d-flex align-items-end gap-2">
-                    <button class="btn btn-primary" type="submit" id="customerSubmit">Create customer</button>
-                    <button class="btn btn-outline-secondary" type="button" id="customerCancelEdit">Clear</button>
+
+            <form id="userAdminForm" class="row g-2 p-3 mb-4 bg-light rounded-3">
+                <input type="hidden" id="manageUserId">
+                <div class="col-md-3">
+                    <label class="form-label small" for="manageUsername">Username</label>
+                    <input id="manageUsername" class="form-control" maxlength="100" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small" for="manageFullName">Full name</label>
+                    <input id="manageFullName" class="form-control" maxlength="150">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small" for="manageEmail">Email</label>
+                    <input id="manageEmail" type="email" class="form-control" maxlength="150" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small" for="managePhone">Phone</label>
+                    <input id="managePhone" class="form-control" maxlength="50">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small" for="manageRole">Role</label>
+                    <select id="manageRole" class="form-select">
+                        <option value="ROLE_USER">Customer (ROLE_USER)</option>
+                        <option value="ROLE_ADMIN">Admin (ROLE_ADMIN)</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small" for="managePassword">Password</label>
+                    <input id="managePassword" type="password" class="form-control" minlength="8" placeholder="At least 8 characters" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small" for="manageAvatarFile">Profile photo (optional)</label>
+                    <input id="manageAvatarFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="form-control">
+                </div>
+                <div class="col-md-3 d-flex align-items-end gap-2">
+                    <button class="btn btn-primary" type="submit" id="userSubmitBtn">Create user</button>
+                    <button class="btn btn-outline-secondary" type="button" id="userCancelEdit">Clear</button>
+                </div>
+                <div class="col-12 d-none" id="manageRemoveAvatarWrap">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="manageRemoveAvatar">
+                        <label class="form-check-label small text-danger" for="manageRemoveAvatar">
+                            Remove current profile photo
+                        </label>
+                    </div>
                 </div>
             </form>
+
             <div class="table-responsive">
-                <table class="table table-hover">
-                    <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>City</th><th>Actions</th></tr></thead>
+                <table class="table table-hover align-middle">
+                    <thead>
+                    <tr>
+                        <th>User</th>
+                        <th>Full name</th>
+                        <th>Email</th>
+                        <th>Phone</th>
+                        <th>Role</th>
+                        <th>Provider</th>
+                        <th>Last login</th>
+                        <th>Actions</th>
+                    </tr>
+                    </thead>
                     <tbody>
-                    <tr th:if="${#lists.isEmpty(managedCustomers)}"><td colspan="5" class="text-center muted py-4">No customer records yet.</td></tr>
-                    <tr th:each="customer : ${managedCustomers}"
-                        th:attr="data-id=${customer.id},data-name=${customer.fullName},data-email=${customer.email},data-phone=${customer.phoneNumber},data-address=${customer.address},data-city=${customer.city}">
-                        <td th:text="${customer.fullName}">Customer</td><td th:text="${customer.email}">email</td>
-                        <td th:text="${customer.phoneNumber != null ? customer.phoneNumber : '-'}">-</td>
-                        <td th:text="${customer.city != null ? customer.city : '-'}">-</td>
+                    <tr th:if="${#lists.isEmpty(registeredUsers)}">
+                        <td colspan="8" class="text-center muted py-4">No registered users found.</td>
+                    </tr>
+                    <tr th:each="u : ${registeredUsers}"
+                        th:with="isUserAdmin=${#strings.containsIgnoreCase(u.role, 'ADMIN')},
+                                 isSelf=${(currentAdminId != null and currentAdminId.equals(u.id)) or (currentAdminUsername != null and #strings.equalsIgnoreCase(currentAdminUsername, u.username))}"
+                        th:attr="data-id=${u.id},data-username=${u.username},data-full-name=${u.fullName},data-email=${u.email},data-phone=${u.phoneNumber},data-role=${isUserAdmin ? 'ROLE_ADMIN' : 'ROLE_USER'},data-avatar=${u.profileImageUrl},data-self=${isSelf}">
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <img th:if="${u.profileImageUrl != null}" th:src="${u.profileImageUrl}" alt="Avatar"
+                                     class="rounded-circle object-fit-cover border flex-shrink-0" style="width: 34px; height: 34px;">
+                                <span th:if="${u.profileImageUrl == null}"
+                                      class="rounded-circle bg-success bg-opacity-10 text-success d-inline-flex align-items-center justify-content-center flex-shrink-0"
+                                      style="width: 34px; height: 34px; font-size: 0.85rem;">
+                                    <i class="bi bi-person-fill"></i>
+                                </span>
+                                <div>
+                                    <div class="fw-semibold" th:text="${u.username}">username</div>
+                                    <span th:if="${isSelf}" class="badge bg-success bg-opacity-10 text-success" style="font-size: 0.68rem;">Current Admin</span>
+                                </div>
+                            </div>
+                        </td>
+                        <td th:text="${u.fullName != null and !#strings.isEmpty(u.fullName) ? u.fullName : '-'}">-</td>
+                        <td th:text="${u.email}">email</td>
+                        <td th:text="${u.phoneNumber != null and !#strings.isEmpty(u.phoneNumber) ? u.phoneNumber : '-'}">-</td>
+                        <td>
+                            <span class="badge rounded-pill"
+                                  th:classappend="${isUserAdmin} ? ' text-bg-dark' : ' text-bg-light border'"
+                                  th:text="${isUserAdmin ? 'ADMIN' : 'CUSTOMER'}">CUSTOMER</span>
+                        </td>
+                        <td><span class="badge text-bg-light border" th:text="${u.authProvider != null ? u.authProvider : 'LOCAL'}">LOCAL</span></td>
+                        <td class="small muted" th:text="${u.lastLogin != null ? #temporals.format(u.lastLogin, 'yyyy-MM-dd HH:mm') : '-'}">-</td>
                         <td class="text-nowrap">
-                            <button type="button" class="btn btn-sm btn-outline-primary edit-customer"><i class="bi bi-pencil"></i></button>
-                            <button type="button" class="btn btn-sm btn-outline-danger delete-customer" th:attr="data-id=${customer.id}"><i class="bi bi-trash"></i></button>
+                            <button type="button" class="btn btn-sm btn-outline-success toggle-user-role me-1"
+                                    th:if="${!isUserAdmin}"
+                                    th:attr="data-id=${u.id},data-next-role='ROLE_ADMIN'"
+                                    title="Promote to Admin">
+                                <i class="bi bi-shield-plus"></i> Set Admin
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-warning toggle-user-role me-1"
+                                    th:if="${isUserAdmin and !isSelf}"
+                                    th:attr="data-id=${u.id},data-next-role='ROLE_USER'"
+                                    title="Set as normal Customer">
+                                <i class="bi bi-person-down"></i> Set Customer
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-primary edit-user me-1" title="Edit user">
+                                <i class="bi bi-pencil"></i>
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-danger delete-user"
+                                    th:if="${!isSelf}"
+                                    th:attr="data-id=${u.id},data-username=${u.username}"
+                                    title="Delete user">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary"
+                                    th:if="${isSelf}"
+                                    disabled
+                                    title="Administrators cannot delete their own account">
+                                <i class="bi bi-lock-fill"></i>
+                            </button>
                         </td>
                     </tr>
                     </tbody>
@@ -159,7 +264,7 @@
         <section th:if="${module == 'auctions'}" class="card p-3 p-lg-4">
             <div class="mb-3">
                 <h2 class="h5 fw-bold mb-1">Product auctions</h2>
-                <div class="small muted">Create and manage scheduled auctions. Closing an auction awards the highest valid bid.</div>
+                <div class="small muted">Auctions open at their start time and automatically close &amp; award the highest bidder at their end time. You can also close an open auction early before it ends.</div>
             </div>
             <form id="auctionForm" class="row g-2 p-3 mb-4 bg-light rounded-3">
                 <input type="hidden" id="auctionId">
@@ -173,7 +278,20 @@
                 <div class="col-md-2"><label class="form-label small">Starting price</label><input id="auctionPrice" type="number" min="0.01" step="0.01" class="form-control" required></div>
                 <div class="col-md-3"><label class="form-label small">Starts at</label><input id="auctionStartsAt" type="datetime-local" class="form-control" required></div>
                 <div class="col-md-3"><label class="form-label small">Ends at</label><input id="auctionEndsAt" type="datetime-local" class="form-control" required></div>
-                <div class="col-12 d-flex gap-2"><button class="btn btn-primary" type="submit" id="auctionSubmit">Create auction</button><button class="btn btn-outline-secondary" id="auctionCancelEdit" type="button">Clear</button></div>
+                <div class="col-12 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-primary" type="submit" id="auctionSubmit">Create auction</button>
+                        <button class="btn btn-outline-secondary" id="auctionCancelEdit" type="button">Clear</button>
+                    </div>
+                    <div class="d-flex flex-wrap align-items-center gap-1 small">
+                        <span class="muted me-1">Quick duration:</span>
+                        <button type="button" class="btn btn-sm btn-outline-success auction-preset" data-minutes="2">+2 min</button>
+                        <button type="button" class="btn btn-sm btn-outline-success auction-preset" data-minutes="5">+5 min</button>
+                        <button type="button" class="btn btn-sm btn-outline-success auction-preset" data-minutes="15">+15 min</button>
+                        <button type="button" class="btn btn-sm btn-outline-success auction-preset" data-minutes="60">+1 hr</button>
+                        <button type="button" class="btn btn-sm btn-outline-success auction-preset" data-minutes="1440">+24 hr</button>
+                    </div>
+                </div>
             </form>
             <div class="table-responsive">
                 <table class="table table-hover">
@@ -182,15 +300,18 @@
                     <tr th:if="${#lists.isEmpty(managedAuctions)}"><td colspan="8" class="text-center muted py-4">No auctions yet.</td></tr>
                     <tr th:each="auction : ${managedAuctions}"
                         th:attr="data-id=${auction.id},data-product-id=${auction.productId},data-starting=${auction.startingPrice},data-starts=${auction.startsAt},data-ends=${auction.endsAt}">
-                        <td th:text="${auction.id}">1</td><td th:text="${auction.productId}">1</td>
+                        <td th:text="${auction.id}">1</td>
+                        <td th:text="${productNamesById != null and productNamesById[auction.productId] != null ? productNamesById[auction.productId] : 'Product #' + auction.productId}">Product</td>
                         <td th:text="${'$' + auction.startingPrice}">$0</td><td th:text="${'$' + auction.currentPrice}">$0</td>
-                        <td th:text="${auction.startsAt}">start</td>
-                        <td th:text="${auction.endsAt}">end</td>
+                        <td th:text="${#temporals.format(auction.startsAt, 'yyyy-MM-dd HH:mm')}">start</td>
+                        <td th:text="${#temporals.format(auction.endsAt, 'yyyy-MM-dd HH:mm')}">end</td>
                         <td><span class="badge text-bg-light border" th:text="${auction.status}">ACTIVE</span></td>
                         <td class="text-nowrap">
-                            <button type="button" class="btn btn-sm btn-outline-primary edit-auction" th:if="${auction.status == 'SCHEDULED'}"><i class="bi bi-pencil"></i></button>
-                            <button type="button" class="btn btn-sm btn-outline-success close-auction" th:if="${auction.status != 'ENDED'}" th:attr="data-id=${auction.id}"><i class="bi bi-check2-circle"></i> Close</button>
-                            <button type="button" class="btn btn-sm btn-outline-danger delete-auction" th:if="${auction.status == 'SCHEDULED'}" th:attr="data-id=${auction.id}"><i class="bi bi-trash"></i></button>
+                            <a class="btn btn-sm btn-outline-secondary" th:href="@{/auctions/{id}(id=${auction.id})}" target="_blank" title="View auction"><i class="bi bi-box-arrow-up-right"></i></a>
+                            <button type="button" class="btn btn-sm btn-outline-success publish-auction" th:if="${auction.status == 'SCHEDULED'}" th:attr="data-id=${auction.id}" title="Publish now"><i class="bi bi-broadcast"></i> Publish</button>
+                            <button type="button" class="btn btn-sm btn-outline-primary edit-auction" th:if="${auction.status == 'SCHEDULED'}" title="Edit auction"><i class="bi bi-pencil"></i></button>
+                            <button type="button" class="btn btn-sm btn-outline-warning close-auction" th:if="${auction.status != 'ENDED'}" th:attr="data-id=${auction.id}" title="Close auction now"><i class="bi bi-check2-circle"></i> Close</button>
+                            <button type="button" class="btn btn-sm btn-outline-danger delete-auction" th:if="${auction.status == 'SCHEDULED'}" th:attr="data-id=${auction.id}" title="Delete auction"><i class="bi bi-trash"></i></button>
                         </td>
                     </tr>
                     </tbody>
@@ -306,48 +427,106 @@
     }
 
     function wireMutationForms() {
-        const customerForm = document.getElementById('customerForm');
-        if (customerForm) {
-            const clearCustomer = function () {
-                customerForm.reset();
-                document.getElementById('customerId').value = '';
-                document.getElementById('customerSubmit').textContent = 'Create customer';
+        const userAdminForm = document.getElementById('userAdminForm');
+        if (userAdminForm) {
+            const passwordInput = document.getElementById('managePassword');
+            const roleSelect = document.getElementById('manageRole');
+            const removeAvatarWrap = document.getElementById('manageRemoveAvatarWrap');
+            const removeAvatarCheck = document.getElementById('manageRemoveAvatar');
+            const clearUserForm = function () {
+                userAdminForm.reset();
+                document.getElementById('manageUserId').value = '';
+                document.getElementById('userSubmitBtn').textContent = 'Create user';
+                passwordInput.required = true;
+                passwordInput.placeholder = 'At least 8 characters';
+                roleSelect.disabled = false;
+                removeAvatarWrap.classList.add('d-none');
+                removeAvatarCheck.checked = false;
             };
-            document.getElementById('resetCustomerForm').addEventListener('click', clearCustomer);
-            document.getElementById('customerCancelEdit').addEventListener('click', clearCustomer);
-            document.querySelectorAll('.edit-customer').forEach(function (button) {
+            document.getElementById('resetUserForm').addEventListener('click', clearUserForm);
+            document.getElementById('userCancelEdit').addEventListener('click', clearUserForm);
+
+            document.querySelectorAll('.edit-user').forEach(function (button) {
                 button.addEventListener('click', function () {
                     const row = button.closest('tr');
-                    document.getElementById('customerId').value = row.dataset.id;
-                    document.getElementById('customerName').value = row.dataset.name || '';
-                    document.getElementById('customerEmail').value = row.dataset.email || '';
-                    document.getElementById('customerPhone').value = row.dataset.phone || '';
-                    document.getElementById('customerAddress').value = row.dataset.address || '';
-                    document.getElementById('customerCity').value = row.dataset.city || '';
-                    document.getElementById('customerSubmit').textContent = 'Save changes';
-                    customerForm.scrollIntoView({ behavior: 'smooth' });
+                    document.getElementById('manageUserId').value = row.dataset.id;
+                    document.getElementById('manageUsername').value = row.dataset.username || '';
+                    document.getElementById('manageFullName').value = row.dataset.fullName || '';
+                    document.getElementById('manageEmail').value = row.dataset.email || '';
+                    document.getElementById('managePhone').value = row.dataset.phone || '';
+                    roleSelect.value = row.dataset.role || 'ROLE_USER';
+                    roleSelect.disabled = row.dataset.self === 'true';
+                    passwordInput.value = '';
+                    passwordInput.required = false;
+                    passwordInput.placeholder = 'Leave blank to keep current password';
+                    document.getElementById('manageAvatarFile').value = '';
+                    removeAvatarCheck.checked = false;
+                    if (row.dataset.avatar) {
+                        removeAvatarWrap.classList.remove('d-none');
+                    } else {
+                        removeAvatarWrap.classList.add('d-none');
+                    }
+                    document.getElementById('userSubmitBtn').textContent = 'Save changes';
+                    userAdminForm.scrollIntoView({ behavior: 'smooth' });
                 });
             });
-            customerForm.addEventListener('submit', async function (event) {
+
+            userAdminForm.addEventListener('submit', async function (event) {
                 event.preventDefault();
-                const id = document.getElementById('customerId').value;
+                const id = document.getElementById('manageUserId').value;
                 const body = {
-                    fullName: document.getElementById('customerName').value,
-                    email: document.getElementById('customerEmail').value,
-                    phoneNumber: document.getElementById('customerPhone').value,
-                    address: document.getElementById('customerAddress').value,
-                    city: document.getElementById('customerCity').value
+                    username: document.getElementById('manageUsername').value,
+                    fullName: document.getElementById('manageFullName').value,
+                    email: document.getElementById('manageEmail').value,
+                    phoneNumber: document.getElementById('managePhone').value,
+                    role: roleSelect.value
                 };
+                if (passwordInput.value) {
+                    body.password = passwordInput.value;
+                }
                 try {
-                    await sendApi('/api/customers' + (id ? '/' + id : ''), id ? 'PUT' : 'POST', body);
+                    const saved = await sendApi('/api/admin/users' + (id ? '/' + id : ''), id ? 'PUT' : 'POST', body);
+                    const targetId = saved.id || id;
+                    const avatarInput = document.getElementById('manageAvatarFile');
+                    if (targetId && avatarInput.files && avatarInput.files[0]) {
+                        const fd = new FormData();
+                        fd.append('image', avatarInput.files[0]);
+                        const uploadRes = await fetch('/api/admin/users/' + targetId + '/avatar', {
+                            method: 'POST',
+                            credentials: 'same-origin',
+                            body: fd
+                        });
+                        if (!uploadRes.ok) {
+                            const errText = await uploadRes.text();
+                            throw new Error(errText || 'Failed to upload user avatar');
+                        }
+                    } else if (id && removeAvatarCheck.checked) {
+                        await sendApi('/api/admin/users/' + id + '/avatar', 'DELETE');
+                    }
                     window.location.reload();
                 } catch (error) { showMessage(error.message, true); }
             });
-            document.querySelectorAll('.delete-customer').forEach(function (button) {
+
+            document.querySelectorAll('.toggle-user-role').forEach(function (button) {
                 button.addEventListener('click', async function () {
-                    if (!window.confirm('Delete this customer record?')) return;
+                    const nextRole = button.dataset.nextRole;
+                    const label = nextRole === 'ROLE_ADMIN' ? 'Admin' : 'Customer';
+                    if (!window.confirm('Change this user role to ' + label + '?')) return;
                     try {
-                        await sendApi('/api/customers/' + button.dataset.id, 'DELETE');
+                        await sendApi('/api/admin/users/' + button.dataset.id + '/role', 'PUT', {
+                            role: nextRole
+                        });
+                        window.location.reload();
+                    } catch (error) { showMessage(error.message, true); }
+                });
+            });
+
+            document.querySelectorAll('.delete-user').forEach(function (button) {
+                button.addEventListener('click', async function () {
+                    const name = button.dataset.username || 'this user';
+                    if (!window.confirm('Delete user "' + name + '"?')) return;
+                    try {
+                        await sendApi('/api/admin/users/' + button.dataset.id, 'DELETE');
                         window.location.reload();
                     } catch (error) { showMessage(error.message, true); }
                 });
@@ -401,10 +580,31 @@
 
         const auctionForm = document.getElementById('auctionForm');
         if (auctionForm) {
+            const toInputLocal = function (date) {
+                const pad = function (n) { return String(n).padStart(2, '0'); };
+                return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate())
+                    + 'T' + pad(date.getHours()) + ':' + pad(date.getMinutes());
+            };
+            const setDefaultAuctionDates = function (durationMinutes) {
+                const now = new Date();
+                const mins = durationMinutes || 15;
+                const end = new Date(now.getTime() + mins * 60 * 1000);
+                const startsInput = document.getElementById('auctionStartsAt');
+                const endsInput = document.getElementById('auctionEndsAt');
+                if (startsInput && (!startsInput.value || durationMinutes)) startsInput.value = toInputLocal(now);
+                if (endsInput && (!endsInput.value || durationMinutes)) endsInput.value = toInputLocal(end);
+            };
+            setDefaultAuctionDates();
+            document.querySelectorAll('.auction-preset').forEach(function (button) {
+                button.addEventListener('click', function () {
+                    setDefaultAuctionDates(Number(button.dataset.minutes || 15));
+                });
+            });
             const clearAuction = function () {
                 auctionForm.reset();
                 document.getElementById('auctionId').value = '';
                 document.getElementById('auctionSubmit').textContent = 'Create auction';
+                setDefaultAuctionDates();
             };
             document.getElementById('auctionCancelEdit').addEventListener('click', clearAuction);
             document.querySelectorAll('.edit-auction').forEach(function (button) {
@@ -434,6 +634,14 @@
                     window.location.reload();
                 } catch (error) { showMessage(error.message, true); }
             });
+            document.querySelectorAll('.publish-auction').forEach(function (button) {
+                button.addEventListener('click', async function () {
+                    try {
+                        await sendApi('/api/auctions/' + button.dataset.id + '/publish', 'POST');
+                        window.location.reload();
+                    } catch (error) { showMessage(error.message, true); }
+                });
+            });
             document.querySelectorAll('.delete-auction').forEach(function (button) {
                 button.addEventListener('click', async function () {
                     if (!window.confirm('Delete this auction?')) return;
@@ -445,11 +653,14 @@
             });
             document.querySelectorAll('.close-auction').forEach(function (button) {
                 button.addEventListener('click', async function () {
-                    if (!window.confirm('Close this auction now?')) return;
+                    if (!window.confirm('Close this auction early now and award the highest valid bid?')) return;
                     try {
                         await sendApi('/api/auctions/' + button.dataset.id + '/close', 'POST');
                         window.location.reload();
-                    } catch (error) { showMessage(error.message, true); }
+                    } catch (error) {
+                        showMessage(error.message, true);
+                        window.setTimeout(function () { window.location.reload(); }, 1500);
+                    }
                 });
             });
         }

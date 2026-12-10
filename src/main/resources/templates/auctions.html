@@ -155,6 +155,9 @@
         </div>
         <div class="d-flex align-items-center gap-3">
             <a th:href="@{/shop}" class="text-white text-decoration-none small">Back to Store</a>
+            <a th:if="${isAdmin}" th:href="@{/admin/modules}" class="badge bg-light text-dark px-2 py-1 text-decoration-none rounded-pill">
+                <i class="bi bi-boxes text-success me-1"></i>Admin Modules
+            </a>
             <a th:if="${isAdmin}" th:href="@{/admin/modules/auctions}" class="badge bg-light text-dark px-2 py-1 text-decoration-none rounded-pill">
                 <i class="bi bi-sliders text-success me-1"></i>Manage Auctions
             </a>
@@ -179,8 +182,10 @@
                 <li class="nav-item"><a class="nav-link" th:href="@{/checkout}">Checkout</a></li>
             </ul>
             <div class="d-flex align-items-center gap-2">
-                <a th:href="${username != null ? '/shop' : '/login'}" class="nav-action-btn">
-                    <i class="bi bi-person"></i>
+                <a th:href="${username != null ? '/account' : '/login'}" class="nav-action-btn">
+                    <img th:if="${username != null and profileImageUrl != null}" th:src="${profileImageUrl}" alt="Avatar"
+                         class="rounded-circle object-fit-cover" style="width: 26px; height: 26px; border: 1.5px solid #00875a;">
+                    <i th:if="${username == null or profileImageUrl == null}" class="bi bi-person"></i>
                     <span th:text="${username != null ? username : 'Account'}">Account</span>
                 </a>
                 <a th:href="@{/cart}" class="nav-action-btn">
@@ -281,6 +286,11 @@
                     <div class="small text-muted mb-3">
                         <div><i class="bi bi-calendar-event me-1"></i>Starts: <span th:text="${#temporals.format(auction.startsAt, 'yyyy-MM-dd HH:mm')}">2026-12-01</span></div>
                         <div><i class="bi bi-hourglass-split me-1"></i>Ends: <span th:text="${#temporals.format(auction.endsAt, 'yyyy-MM-dd HH:mm')}">2026-12-31</span></div>
+                        <div th:if="${auction.status == 'ACTIVE' or auction.status == 'SCHEDULED'}"
+                             class="mt-2 badge bg-success bg-opacity-10 text-success rounded-pill px-2 py-1 auction-countdown"
+                             th:attr="data-target-iso=${auction.status == 'ACTIVE' ? #temporals.format(auction.endsAt, 'yyyy-MM-dd''T''HH:mm:ss') : #temporals.format(auction.startsAt, 'yyyy-MM-dd''T''HH:mm:ss')},data-mode=${auction.status == 'ACTIVE' ? 'ends' : 'starts'},data-reload-on-expire='true'">
+                            <i class="bi bi-stopwatch me-1"></i><span class="countdown-label">Counting down...</span>
+                        </div>
                     </div>
 
                     <div th:if="${auction.winnerName != null}" class="alert alert-success py-2 px-3 small rounded-3 mb-3">
@@ -300,5 +310,39 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    (function initAuctionCountdowns() {
+        function formatDiff(ms) {
+            if (ms <= 0) return '00s';
+            const totalSeconds = Math.floor(ms / 1000);
+            const days = Math.floor(totalSeconds / 86400);
+            const hours = Math.floor((totalSeconds % 86400) / 3600);
+            const mins = Math.floor((totalSeconds % 3600) / 60);
+            const secs = totalSeconds % 60;
+            const pad = function (n) { return String(n).padStart(2, '0'); };
+            return (days > 0 ? days + 'd ' : '') + pad(hours) + ':' + pad(mins) + ':' + pad(secs);
+        }
+        function tick() {
+            document.querySelectorAll('.auction-countdown[data-target-iso]').forEach(function (el) {
+                const target = new Date(el.dataset.targetIso).getTime();
+                if (Number.isNaN(target)) return;
+                const diff = target - Date.now();
+                const label = el.querySelector('.countdown-label') || el;
+                const prefix = el.dataset.mode === 'starts' ? 'Starts in ' : 'Ends in ';
+                if (diff <= 0) {
+                    label.textContent = el.dataset.mode === 'starts' ? 'Opening now...' : 'Auction closed - awarding winner...';
+                    if (el.dataset.reloadOnExpire === 'true' && el.dataset.reloaded !== 'true') {
+                        el.dataset.reloaded = 'true';
+                        window.setTimeout(function () { window.location.reload(); }, 1200);
+                    }
+                } else {
+                    label.textContent = prefix + formatDiff(diff);
+                }
+            });
+        }
+        tick();
+        window.setInterval(tick, 1000);
+    })();
+</script>
 </body>
 </html>

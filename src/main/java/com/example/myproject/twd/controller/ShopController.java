@@ -145,6 +145,7 @@ public class ShopController {
         model.addAttribute("searchQuery", search);
         model.addAttribute("selectedSort", sort);
         model.addAttribute("username", session.getAttribute("username"));
+        model.addAttribute("profileImageUrl", AuthSessionSupport.resolveProfileImageUrl(session, userService));
         model.addAttribute("isAdmin", userService.isAdmin((String) session.getAttribute("username")));
 
         // If AJAX request, return only the product catalog fragment without re-rendering the whole page
@@ -180,6 +181,8 @@ public class ShopController {
         model.addAttribute("cart", cart);
         model.addAttribute("cartCount", cart.getTotalQuantity());
         model.addAttribute("username", session.getAttribute("username"));
+        model.addAttribute("profileImageUrl", AuthSessionSupport.resolveProfileImageUrl(session, userService));
+        model.addAttribute("isAdmin", userService.isAdmin((String) session.getAttribute("username")));
 
         return "product-detail";
     }

@@ -57,6 +57,11 @@ public class OtpVerificationService {
     }
 
     public PendingGoogleOtp createAndSendGoogleOtp(String googleSub, String email, String fullName, String source) {
+        return createAndSendGoogleOtp(googleSub, email, fullName, null, source);
+    }
+
+    public PendingGoogleOtp createAndSendGoogleOtp(
+            String googleSub, String email, String fullName, String pictureUrl, String source) {
         if (!isMailConfigured()) {
             throw new IllegalStateException(
                     "Email OTP service is not configured yet. Set BREVO_API_KEY and MAIL_FROM.");
@@ -76,6 +81,7 @@ public class OtpVerificationService {
                 googleSub,
                 normalizedEmail,
                 fullName,
+                pictureUrl,
                 source,
                 salt,
                 otpHash,
@@ -200,6 +206,7 @@ public class OtpVerificationService {
         private final String googleSub;
         private final String email;
         private final String fullName;
+        private final String pictureUrl;
         private final String source;
         private final String salt;
         private final byte[] otpHash;
@@ -217,9 +224,24 @@ public class OtpVerificationService {
                 Instant expiresAt,
                 Instant lastSentAt,
                 int attemptsLeft) {
+            this(googleSub, email, fullName, null, source, salt, otpHash, expiresAt, lastSentAt, attemptsLeft);
+        }
+
+        public PendingGoogleOtp(
+                String googleSub,
+                String email,
+                String fullName,
+                String pictureUrl,
+                String source,
+                String salt,
+                byte[] otpHash,
+                Instant expiresAt,
+                Instant lastSentAt,
+                int attemptsLeft) {
             this.googleSub = googleSub;
             this.email = email;
             this.fullName = fullName;
+            this.pictureUrl = pictureUrl;
             this.source = source;
             this.salt = salt;
             this.otpHash = otpHash;
@@ -238,6 +260,10 @@ public class OtpVerificationService {
 
         public String getFullName() {
             return fullName;
+        }
+
+        public String getPictureUrl() {
+            return pictureUrl;
         }
 
         public String getSource() {

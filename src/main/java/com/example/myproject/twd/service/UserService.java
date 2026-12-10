@@ -1,7 +1,10 @@
 package com.example.myproject.twd.service;
 
+import com.example.myproject.twd.entity.Customer;
 import com.example.myproject.twd.entity.User;
+import com.example.myproject.twd.repository.CustomerRepository;
 import com.example.myproject.twd.repository.UserRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
@@ -17,9 +20,15 @@ public class UserService {
     private final UserRepository userRepository;
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
     private final SecureRandom secureRandom = new SecureRandom();
+    private CustomerRepository customerRepository;
 
     public UserService(UserRepository userRepository) {
         this.userRepository = userRepository;
+    }
+
+    @Autowired(required = false)
+    public void setCustomerRepository(CustomerRepository customerRepository) {
+        this.customerRepository = customerRepository;
     }
 
     public String register(User user) {
@@ -35,6 +44,7 @@ public class UserService {
             user.setCreatedAt(LocalDateTime.now());
         }
         userRepository.save(user);
+        syncCustomerFromUser(user);
         return "success";
     }
 
@@ -56,9 +66,21 @@ public class UserService {
         return userRepository.findById(id);
     }
 
+    public String encodeRawPassword(String rawPassword) {
+        return encoder.encode(rawPassword);
+    }
+
+    public static boolean hasAdminRole(String role) {
+        if (role == null) {
+            return false;
+        }
+        String normalized = role.trim().toUpperCase(Locale.ROOT);
+        return "ROLE_ADMIN".equals(normalized) || "ADMIN".equals(normalized);
+    }
+
     public boolean isAdmin(String username) {
         return username != null && userRepository.findByUsername(username)
-                .map(user -> "ROLE_ADMIN".equals(user.getRole()))
+                .map(user -> hasAdminRole(user.getRole()))
                 .orElse(false);
     }
 
@@ -80,7 +102,23 @@ public class UserService {
         user.setFullName(fullName != null && !fullName.trim().isEmpty() ? fullName.trim() : null);
         user.setEmail(normalizedEmail);
         user.setPhoneNumber(phoneNumber != null && !phoneNumber.trim().isEmpty() ? phoneNumber.trim() : null);
+        User saved = userRepository.save(user);
+        syncCustomerFromUser(saved);
+        return saved;
+    }
+
+    public User updateProfileImage(Long userId, String profileImageUrl) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User account not found."));
+        String normalized = profileImageUrl != null && !profileImageUrl.trim().isEmpty()
+                ? profileImageUrl.trim()
+                : null;
+        user.setProfileImageUrl(normalized);
         return userRepository.save(user);
+    }
+
+    public User removeProfileImage(Long userId) {
+        return updateProfileImage(userId, null);
     }
 
     public void changePassword(Long userId, String currentPassword, String newPassword, String confirmPassword) {
@@ -103,8 +141,13 @@ public class UserService {
      * Finds an existing user linked to the Google account or email, or registers a new user automatically.
      */
     public User findOrCreateGoogleUser(String googleId, String email, String fullName) {
+        return findOrCreateGoogleUser(googleId, email, fullName, null);
+    }
+
+    public User findOrCreateGoogleUser(String googleId, String email, String fullName, String pictureUrl) {
         String normalizedGoogleId = googleId != null ? googleId.trim() : "";
         String normalizedEmail = email != null ? email.trim().toLowerCase(Locale.ROOT) : "";
+        String normalizedPicture = pictureUrl != null && !pictureUrl.trim().isEmpty() ? pictureUrl.trim() : null;
         if (normalizedGoogleId.isEmpty() || normalizedEmail.isEmpty()) {
             throw new IllegalArgumentException("Google account ID and email are required.");
         }
@@ -123,15 +166,21 @@ public class UserService {
                     && fullName != null && !fullName.isBlank()) {
                 user.setFullName(fullName.trim());
             }
+            if (normalizedPicture != null && shouldSyncExternalPicture(user.getProfileImageUrl())) {
+                user.setProfileImageUrl(normalizedPicture);
+            }
             user.setEmailVerified(true);
             user.setLastLogin(LocalDateTime.now());
-            return userRepository.save(user);
+            User savedExisting = userRepository.save(user);
+            syncCustomerFromUser(savedExisting);
+            return savedExisting;
         }
 
         User newUser = new User();
         newUser.setUsername(generateUniqueUsername(normalizedEmail));
         newUser.setEmail(normalizedEmail);
         newUser.setFullName(fullName != null && !fullName.isBlank() ? fullName.trim() : null);
+        newUser.setProfileImageUrl(normalizedPicture);
         byte[] randomSecret = new byte[32];
         secureRandom.nextBytes(randomSecret);
         newUser.setPassword(encoder.encode(Base64.getUrlEncoder().withoutPadding().encodeToString(randomSecret)));
@@ -141,7 +190,40 @@ public class UserService {
         newUser.setEmailVerified(true);
         newUser.setCreatedAt(LocalDateTime.now());
         newUser.setLastLogin(LocalDateTime.now());
-        return userRepository.save(newUser);
+        User savedNew = userRepository.save(newUser);
+        syncCustomerFromUser(savedNew);
+        return savedNew;
+    }
+
+    public void syncCustomerFromUser(User user) {
+        if (customerRepository == null || user == null || user.getEmail() == null || user.getEmail().isBlank()) {
+            return;
+        }
+        String email = user.getEmail().trim().toLowerCase(Locale.ROOT);
+        Customer customer = customerRepository.findByEmailIgnoreCase(email).orElseGet(Customer::new);
+        String displayName = user.getFullName() != null && !user.getFullName().isBlank()
+                ? user.getFullName().trim()
+                : user.getUsername();
+        if (customer.getId() == null) {
+            customer.setEmail(email);
+            customer.setFullName(displayName);
+            customer.setPhoneNumber(user.getPhoneNumber());
+            customerRepository.save(customer);
+        } else {
+            customer.setFullName(displayName);
+            if (user.getPhoneNumber() != null && !user.getPhoneNumber().isBlank()) {
+                customer.setPhoneNumber(user.getPhoneNumber());
+            }
+            customerRepository.save(customer);
+        }
+    }
+
+    private boolean shouldSyncExternalPicture(String currentImageUrl) {
+        if (currentImageUrl == null || currentImageUrl.isBlank()) {
+            return true;
+        }
+        String trimmed = currentImageUrl.trim().toLowerCase(Locale.ROOT);
+        return trimmed.startsWith("http://") || trimmed.startsWith("https://");
     }
 
     private String generateUniqueUsername(String email) {

@@ -26,6 +26,9 @@ public class User {
     @Column(name = "phone_number", length = 50)
     private String phoneNumber;
 
+    @Column(name = "profile_image_url", length = 500)
+    private String profileImageUrl;
+
     @Column(name = "role", length = 50)
     private String role = "ROLE_USER";
 
@@ -100,6 +103,14 @@ public class User {
 
     public void setPhoneNumber(String phoneNumber) {
         this.phoneNumber = phoneNumber;
+    }
+
+    public String getProfileImageUrl() {
+        return profileImageUrl;
+    }
+
+    public void setProfileImageUrl(String profileImageUrl) {
+        this.profileImageUrl = profileImageUrl;
     }
 
     public String getRole() {

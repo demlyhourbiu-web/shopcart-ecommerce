@@ -445,16 +445,21 @@
         <!-- User profile pinned at bottom of sidebar -->
         <div class="mt-auto pt-3 border-top">
             <div class="d-flex align-items-center justify-content-between">
-                <div class="d-flex align-items-center gap-2 overflow-hidden" style="min-width: 0;">
-                    <div class="user-avatar-img flex-shrink-0" style="width: 34px; height: 34px; font-size: 0.85rem;">
+                <a th:href="@{/account}" class="d-flex align-items-center gap-2 overflow-hidden text-decoration-none" style="min-width: 0;" title="Edit Profile & Image">
+                    <img th:if="${user.profileImageUrl != null}" th:src="${user.profileImageUrl}" alt="Avatar"
+                         class="user-avatar-img flex-shrink-0 object-fit-cover" style="width: 34px; height: 34px;">
+                    <div th:if="${user.profileImageUrl == null}" class="user-avatar-img flex-shrink-0" style="width: 34px; height: 34px; font-size: 0.85rem;">
                         <i class="bi bi-person-fill"></i>
                     </div>
                     <div class="text-truncate">
                         <div class="fw-bold small text-white text-truncate" th:text="${user.fullName != null ? user.fullName : user.username}">Store User</div>
                         <div class="text-secondary" style="font-size: 0.7rem;" th:text="'@' + ${user.username}">@user</div>
                     </div>
-                </div>
-                <a th:href="@{/logout}" class="btn btn-sm btn-outline-danger rounded-circle p-0 flex-shrink-0 ms-2" style="width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center;" title="Sign Out">
+                </a>
+                <a th:href="@{/admin/modules}" class="btn btn-sm btn-outline-success rounded-circle p-0 flex-shrink-0 ms-1" style="width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center;" title="Admin Modules">
+                    <i class="bi bi-boxes"></i>
+                </a>
+                <a th:href="@{/logout}" class="btn btn-sm btn-outline-danger rounded-circle p-0 flex-shrink-0 ms-1" style="width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center;" title="Sign Out">
                     <i class="bi bi-box-arrow-right"></i>
                 </a>
             </div>

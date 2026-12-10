@@ -86,8 +86,17 @@
             <span>Shopcart</span>
         </a>
         <div class="d-flex align-items-center gap-3">
+            <a th:if="${isAdmin}" th:href="@{/admin/modules}" class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 px-3 py-2 text-decoration-none rounded-pill">
+                <i class="bi bi-boxes me-1"></i>Admin Modules
+            </a>
             <a th:href="@{/auctions}" class="text-decoration-none text-muted small fw-semibold">
                 <i class="bi bi-arrow-left me-1"></i>All Auctions
+            </a>
+            <a th:href="${username != null ? '/account' : '/login'}" class="text-decoration-none text-dark small fw-semibold d-inline-flex align-items-center gap-1">
+                <img th:if="${username != null and profileImageUrl != null}" th:src="${profileImageUrl}" alt="Avatar"
+                     class="rounded-circle object-fit-cover" style="width: 24px; height: 24px; border: 1.5px solid #00875a;">
+                <i th:if="${username == null or profileImageUrl == null}" class="bi bi-person-circle"></i>
+                <span th:text="${username != null ? username : 'Sign In'}">Account</span>
             </a>
             <a th:href="@{/cart}" class="btn btn-sm btn-outline-success rounded-pill px-3">
                 <i class="bi bi-cart3 me-1"></i>Cart (<span th:text="${cartCount != null ? cartCount : 0}">0</span>)
@@ -153,6 +162,12 @@
                     </div>
                     <div class="col-sm-6 small text-muted">
                         <i class="bi bi-hourglass-split me-1"></i>Ends: <span th:text="${#temporals.format(auction.endsAt, 'yyyy-MM-dd HH:mm')}">2026-12-31</span>
+                    </div>
+                    <div th:if="${effectiveStatus == 'ACTIVE' or effectiveStatus == 'SCHEDULED'}" class="col-12">
+                        <div class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill px-3 py-2 auction-countdown"
+                             th:attr="data-target-iso=${effectiveStatus == 'ACTIVE' ? #temporals.format(auction.endsAt, 'yyyy-MM-dd''T''HH:mm:ss') : #temporals.format(auction.startsAt, 'yyyy-MM-dd''T''HH:mm:ss')},data-mode=${effectiveStatus == 'ACTIVE' ? 'ends' : 'starts'},data-reload-on-expire='true'">
+                            <i class="bi bi-stopwatch me-1"></i><span class="countdown-label">Calculating time remaining...</span>
+                        </div>
                     </div>
                 </div>
 
@@ -244,5 +259,40 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    (function initDetailCountdown() {
+        let reloadScheduled = false;
+        function formatDiff(ms) {
+            if (ms <= 0) return '00s';
+            const totalSeconds = Math.floor(ms / 1000);
+            const days = Math.floor(totalSeconds / 86400);
+            const hours = Math.floor((totalSeconds % 86400) / 3600);
+            const mins = Math.floor((totalSeconds % 3600) / 60);
+            const secs = totalSeconds % 60;
+            const pad = function (n) { return String(n).padStart(2, '0'); };
+            return (days > 0 ? days + 'd ' : '') + pad(hours) + ':' + pad(mins) + ':' + pad(secs);
+        }
+        function tick() {
+            document.querySelectorAll('.auction-countdown[data-target-iso]').forEach(function (el) {
+                const target = new Date(el.dataset.targetIso).getTime();
+                if (Number.isNaN(target)) return;
+                const diff = target - Date.now();
+                const label = el.querySelector('.countdown-label') || el;
+                const prefix = el.dataset.mode === 'starts' ? 'Starts in ' : 'Ends in ';
+                if (diff <= 0) {
+                    label.textContent = el.dataset.mode === 'starts' ? 'Opening now...' : 'Auction closed - awarding winner...';
+                    if (el.dataset.reloadOnExpire === 'true' && !reloadScheduled) {
+                        reloadScheduled = true;
+                        window.setTimeout(function () { window.location.reload(); }, 1200);
+                    }
+                } else {
+                    label.textContent = prefix + formatDiff(diff);
+                }
+            });
+        }
+        tick();
+        window.setInterval(tick, 1000);
+    })();
+</script>
 </body>
 </html>
