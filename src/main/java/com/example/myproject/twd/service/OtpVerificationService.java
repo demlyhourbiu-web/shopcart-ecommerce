@@ -1,13 +1,10 @@
 package com.example.myproject.twd.service;
 
-import jakarta.mail.MessagingException;
-import jakarta.mail.internet.MimeMessage;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.MailException;
-import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.mail.javamail.MimeMessageHelper;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 
 import java.io.Serializable;
 import java.nio.charset.StandardCharsets;
@@ -17,7 +14,9 @@ import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Generates, emails, and verifies 6-digit one-time passcodes (OTP) for Google sign-in verification.
@@ -26,18 +25,19 @@ import java.util.Locale;
 public class OtpVerificationService {
 
     private static final int MAX_ATTEMPTS = 5;
+    private static final String BREVO_EMAIL_URL = "https://api.brevo.com/v3/smtp/email";
 
-    private final ObjectProvider<JavaMailSender> mailSenderProvider;
+    private final RestClient restClient;
     private final SecureRandom secureRandom = new SecureRandom();
 
-    @Value("${spring.mail.username:}")
-    private String mailUsername;
+    @Value("${app.mail.brevo-api-key:${BREVO_API_KEY:}}")
+    private String brevoApiKey;
 
-    @Value("${spring.mail.password:}")
-    private String mailPassword;
-
-    @Value("${app.mail.from:}")
+    @Value("${app.mail.from:${MAIL_FROM:${MAIL_USERNAME:}}}")
     private String mailFrom;
+
+    @Value("${app.mail.sender-name:Shopcart}")
+    private String senderName;
 
     @Value("${app.otp.expiration-seconds:300}")
     private long expirationSeconds;
@@ -45,22 +45,21 @@ public class OtpVerificationService {
     @Value("${app.otp.resend-cooldown-seconds:30}")
     private long resendCooldownSeconds;
 
-    public OtpVerificationService(ObjectProvider<JavaMailSender> mailSenderProvider) {
-        this.mailSenderProvider = mailSenderProvider;
+    public OtpVerificationService(RestClient.Builder restClientBuilder) {
+        this.restClient = restClientBuilder
+                .baseUrl(BREVO_EMAIL_URL)
+                .build();
     }
 
     public boolean isMailConfigured() {
-        return mailSenderProvider.getIfAvailable() != null
-                && mailUsername != null && !mailUsername.isBlank()
-                && mailPassword != null && !mailPassword.isBlank();
+        return brevoApiKey != null && !brevoApiKey.isBlank()
+                && mailFrom != null && !mailFrom.isBlank();
     }
 
     public PendingGoogleOtp createAndSendGoogleOtp(String googleSub, String email, String fullName, String source) {
-        JavaMailSender mailSender = mailSenderProvider.getIfAvailable();
-        if (mailSender == null || mailUsername == null || mailUsername.isBlank()
-                || mailPassword == null || mailPassword.isBlank()) {
+        if (!isMailConfigured()) {
             throw new IllegalStateException(
-                    "Email OTP service is not configured yet. Set MAIL_USERNAME and MAIL_PASSWORD (Gmail App Password).");
+                    "Email OTP service is not configured yet. Set BREVO_API_KEY and MAIL_FROM.");
         }
 
         String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
@@ -70,7 +69,7 @@ public class OtpVerificationService {
         String salt = Base64.getEncoder().encodeToString(saltBytes);
         byte[] otpHash = hashOtp(salt, otpCode);
 
-        sendOtpEmail(mailSender, normalizedEmail, fullName, otpCode);
+        sendOtpEmail(normalizedEmail, fullName, otpCode);
 
         Instant now = Instant.now();
         return new PendingGoogleOtp(
@@ -133,35 +132,45 @@ public class OtpVerificationService {
         return local.substring(0, 2) + "***" + local.charAt(local.length() - 1) + domain;
     }
 
-    private void sendOtpEmail(JavaMailSender mailSender, String recipientEmail, String fullName, String otpCode) {
-        try {
-            MimeMessage message = mailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(message, StandardCharsets.UTF_8.name());
-            String senderAddress = (mailFrom != null && !mailFrom.isBlank()) ? mailFrom.trim() : mailUsername.trim();
-            helper.setFrom(senderAddress);
-            helper.setTo(recipientEmail);
-            helper.setSubject("Your Shopcart Verification Code: " + otpCode);
+    private void sendOtpEmail(String recipientEmail, String fullName, String otpCode) {
+        long minutes = Math.max(1, expirationSeconds / 60);
+        String greetingName = (fullName != null && !fullName.isBlank()) ? escapeHtml(fullName.trim()) : "there";
+        String recipientName = (fullName != null && !fullName.isBlank()) ? fullName.trim() : recipientEmail;
+        String fromAddress = mailFrom.trim();
+        String fromName = (senderName != null && !senderName.isBlank()) ? senderName.trim() : "Shopcart";
 
-            long minutes = Math.max(1, expirationSeconds / 60);
-            String greetingName = (fullName != null && !fullName.isBlank()) ? escapeHtml(fullName.trim()) : "there";
-            String html = """
-                    <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 520px; margin: 0 auto; padding: 28px; border: 1px solid #e2e9e5; border-radius: 16px; background: #ffffff; color: #172b24;">
-                        <div style="font-size: 20px; font-weight: 800; color: #07875d; margin-bottom: 16px;">Shopcart</div>
-                        <p style="margin: 0 0 12px; font-size: 15px;">Hi %s,</p>
-                        <p style="margin: 0 0 20px; font-size: 14px; color: #4b5b54; line-height: 1.6;">
-                            Use the one-time verification code below to complete signing in with your Google account:
-                        </p>
-                        <div style="text-align: center; padding: 18px; margin: 20px 0; border-radius: 12px; background: #f4f7f5; border: 1px dashed #07875d;">
-                            <span style="font-size: 32px; font-weight: 800; letter-spacing: 8px; color: #003d29;">%s</span>
-                        </div>
-                        <p style="margin: 0; font-size: 13px; color: #74817b; line-height: 1.6;">
-                            This code expires in %d minutes. If you did not try to sign in to Shopcart, you can ignore this email.
-                        </p>
+        String html = """
+                <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 520px; margin: 0 auto; padding: 28px; border: 1px solid #e2e9e5; border-radius: 16px; background: #ffffff; color: #172b24;">
+                    <div style="font-size: 20px; font-weight: 800; color: #07875d; margin-bottom: 16px;">Shopcart</div>
+                    <p style="margin: 0 0 12px; font-size: 15px;">Hi %s,</p>
+                    <p style="margin: 0 0 20px; font-size: 14px; color: #4b5b54; line-height: 1.6;">
+                        Use the one-time verification code below to complete signing in with your Google account:
+                    </p>
+                    <div style="text-align: center; padding: 18px; margin: 20px 0; border-radius: 12px; background: #f4f7f5; border: 1px dashed #07875d;">
+                        <span style="font-size: 32px; font-weight: 800; letter-spacing: 8px; color: #003d29;">%s</span>
                     </div>
-                    """.formatted(greetingName, otpCode, minutes);
-            helper.setText(html, true);
-            mailSender.send(message);
-        } catch (MessagingException | MailException ex) {
+                    <p style="margin: 0; font-size: 13px; color: #74817b; line-height: 1.6;">
+                        This code expires in %d minutes. If you did not try to sign in to Shopcart, you can ignore this email.
+                    </p>
+                </div>
+                """.formatted(greetingName, otpCode, minutes);
+
+        Map<String, Object> payload = Map.of(
+                "sender", Map.of("name", fromName, "email", fromAddress),
+                "to", List.of(Map.of("email", recipientEmail, "name", recipientName)),
+                "subject", "Your Shopcart Verification Code: " + otpCode,
+                "htmlContent", html
+        );
+
+        try {
+            restClient.post()
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .header("api-key", brevoApiKey.trim())
+                    .header("accept", "application/json")
+                    .body(payload)
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (RestClientException ex) {
             throw new IllegalStateException("Failed to send OTP email to " + recipientEmail + ".", ex);
         }
     }
