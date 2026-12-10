@@ -27,6 +27,8 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
+import static org.hamcrest.Matchers.containsString;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -83,11 +85,17 @@ class AuctionControllerTest {
         when(auctionService.getBids(1L)).thenReturn(List.of());
         when(productRepository.findAll()).thenReturn(List.of(product));
 
-        mockMvc.perform(get("/auctions"))
+        var mvcResult = mockMvc.perform(get("/auctions"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("auctions"))
                 .andExpect(model().attributeExists("auctions"))
-                .andExpect(model().attribute("activeCount", 1L));
+                .andExpect(model().attribute("activeCount", 1L))
+                .andExpect(content().string(containsString("data-remaining-seconds=")))
+                .andReturn();
+        @SuppressWarnings("unchecked")
+        List<AuctionController.AuctionCardView> cards =
+                (List<AuctionController.AuctionCardView>) mvcResult.getModelAndView().getModel().get("auctions");
+        assertTrue(cards.get(0).remainingSeconds() > 0L);
     }
 
     @Test
@@ -132,6 +140,7 @@ class AuctionControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("auction-detail"))
                 .andExpect(model().attribute("effectiveStatus", "ENDED"))
+                .andExpect(model().attribute("remainingSeconds", 0L))
                 .andExpect(model().attribute("winnerName", "Buyer One (@buyer)"));
     }
 

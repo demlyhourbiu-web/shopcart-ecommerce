@@ -266,7 +266,8 @@
                 <h2 class="h5 fw-bold mb-1">Product auctions</h2>
                 <div class="small muted">Auctions open at their start time and automatically close &amp; award the highest bidder at their end time. You can also close an open auction early before it ends.</div>
             </div>
-            <form id="auctionForm" class="row g-2 p-3 mb-4 bg-light rounded-3">
+            <form id="auctionForm" class="row g-2 p-3 mb-4 bg-light rounded-3"
+                  th:attr="data-server-now=${serverNowIso},data-server-zone=${serverZoneId}">
                 <input type="hidden" id="auctionId">
                 <div class="col-md-4"><label class="form-label small">Product</label>
                     <select id="auctionProduct" class="form-select" required>
@@ -284,6 +285,10 @@
                         <button class="btn btn-outline-secondary" id="auctionCancelEdit" type="button">Clear</button>
                     </div>
                     <div class="d-flex flex-wrap align-items-center gap-1 small">
+                        <span th:if="${serverNowIso != null}" class="text-muted me-2">
+                            Server time (<span th:text="${serverZoneId}">UTC</span>):
+                            <strong th:text="${#strings.replace(serverNowIso, 'T', ' ')}">2026-12-10 00:00</strong>
+                        </span>
                         <span class="muted me-1">Quick duration:</span>
                         <button type="button" class="btn btn-sm btn-outline-success auction-preset" data-minutes="2">+2 min</button>
                         <button type="button" class="btn btn-sm btn-outline-success auction-preset" data-minutes="5">+5 min</button>
@@ -580,13 +585,27 @@
 
         const auctionForm = document.getElementById('auctionForm');
         if (auctionForm) {
+            const pageLoadedAt = Date.now();
+            const parseServerNow = function () {
+                const raw = auctionForm.dataset.serverNow;
+                if (raw && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(raw)) {
+                    const y = Number(raw.slice(0, 4));
+                    const m = Number(raw.slice(5, 7));
+                    const d = Number(raw.slice(8, 10));
+                    const hh = Number(raw.slice(11, 13));
+                    const mm = Number(raw.slice(14, 16));
+                    const base = new Date(y, m - 1, d, hh, mm, 0, 0);
+                    return new Date(base.getTime() + Math.max(0, Date.now() - pageLoadedAt));
+                }
+                return new Date();
+            };
             const toInputLocal = function (date) {
                 const pad = function (n) { return String(n).padStart(2, '0'); };
                 return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate())
                     + 'T' + pad(date.getHours()) + ':' + pad(date.getMinutes());
             };
             const setDefaultAuctionDates = function (durationMinutes) {
-                const now = new Date();
+                const now = parseServerNow();
                 const mins = durationMinutes || 15;
                 const end = new Date(now.getTime() + mins * 60 * 1000);
                 const startsInput = document.getElementById('auctionStartsAt');

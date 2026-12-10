@@ -1898,6 +1898,7 @@ document.addEventListener('DOMContentLoaded', function() {
             }
             setActiveNav(finalUrl);
             applyLanguage(getCurrentLanguage());
+            if (typeof window.tickAuctionCountdowns === 'function') window.tickAuctionCountdowns();
             window.scrollTo({ top: 0, behavior: 'smooth' });
         } catch (err) {
             console.error('Error loading page via AJAX:', err);
@@ -2301,6 +2302,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 window.history.pushState({ spaUrl: effectiveUrl }, '', effectiveUrl);
                 setActiveNav(effectiveUrl);
                 applyLanguage(getCurrentLanguage());
+                if (typeof window.tickAuctionCountdowns === 'function') window.tickAuctionCountdowns();
                 window.scrollTo({ top: 0, behavior: 'smooth' });
             } catch (err) {
                 console.error('Form submit via AJAX failed:', err);
@@ -2332,23 +2334,50 @@ document.addEventListener('DOMContentLoaded', function() {
     setActiveNav(window.location.href);
     syncWishlistUI();
 
-    window.setInterval(function () {
-        const countdowns = document.querySelectorAll('#shop-page-content .auction-countdown[data-target-iso]');
+    window.__auctionReloadedKeys = window.__auctionReloadedKeys || {};
+    function ensureAuctionDeadline(el) {
+        if (el.dataset.deadlineMs) return Number(el.dataset.deadlineMs);
+        const rawRem = el.dataset.remainingSeconds;
+        if (rawRem !== undefined && rawRem !== '') {
+            const secs = Math.max(0, Number(rawRem) || 0);
+            el.dataset.wasCounting = secs > 0 ? 'true' : 'false';
+            const deadline = Date.now() + secs * 1000;
+            el.dataset.deadlineMs = String(deadline);
+            return deadline;
+        }
+        const target = new Date(el.dataset.targetIso).getTime();
+        if (Number.isNaN(target)) return NaN;
+        el.dataset.wasCounting = (target - Date.now()) > 0 ? 'true' : 'false';
+        el.dataset.deadlineMs = String(target);
+        return target;
+    }
+    window.tickAuctionCountdowns = function () {
+        const countdowns = document.querySelectorAll('#shop-page-content .auction-countdown[data-remaining-seconds], #shop-page-content .auction-countdown[data-target-iso]');
         if (!countdowns.length) return;
         const pad = function (n) { return String(n).padStart(2, '0'); };
         countdowns.forEach(function (el) {
-            const target = new Date(el.dataset.targetIso).getTime();
+            const target = ensureAuctionDeadline(el);
             if (Number.isNaN(target)) return;
             const diff = target - Date.now();
             const label = el.querySelector('.countdown-label') || el;
             const prefix = el.dataset.mode === 'starts' ? 'Starts in ' : 'Ends in ';
             if (diff <= 0) {
                 label.textContent = el.dataset.mode === 'starts' ? 'Opening now...' : 'Auction closed - awarding winner...';
-                if (el.dataset.reloadOnExpire === 'true' && el.dataset.reloaded !== 'true') {
-                    el.dataset.reloaded = 'true';
+                const reloadKey = window.location.pathname + ':' + (el.dataset.countdownKey || el.dataset.targetIso || 'cd');
+                const alreadyReloaded = window.__auctionReloadedKeys[reloadKey]
+                    && (Date.now() - window.__auctionReloadedKeys[reloadKey]) < 15000;
+                if (el.dataset.reloadOnExpire === 'true'
+                        && el.dataset.wasCounting === 'true'
+                        && !window.__auctionReloadPending
+                        && !alreadyReloaded) {
+                    window.__auctionReloadPending = true;
+                    window.__auctionReloadedKeys[reloadKey] = Date.now();
                     window.setTimeout(function () {
-                        loadSubPage(window.location.href, 'auctions', false);
-                    }, 1200);
+                        window.__auctionReloadPending = false;
+                        if (document.body.contains(el) && window.location.pathname.startsWith('/auctions')) {
+                            loadSubPage(window.location.href, 'auctions', false);
+                        }
+                    }, 1500);
                 }
             } else {
                 const totalSeconds = Math.floor(diff / 1000);
@@ -2359,7 +2388,9 @@ document.addEventListener('DOMContentLoaded', function() {
                 label.textContent = prefix + (days > 0 ? days + 'd ' : '') + pad(hours) + ':' + pad(mins) + ':' + pad(secs);
             }
         });
-    }, 1000);
+    };
+    window.tickAuctionCountdowns();
+    window.setInterval(window.tickAuctionCountdowns, 1000);
 });
 </script>
 </body>

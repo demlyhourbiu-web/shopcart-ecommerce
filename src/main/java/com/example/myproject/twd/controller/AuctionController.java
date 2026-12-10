@@ -20,6 +20,7 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.function.Function;
@@ -121,7 +122,9 @@ public class AuctionController {
                         bid.getCreatedAt()))
                 .toList();
 
-        String status = effectiveStatus(auction, LocalDateTime.now());
+        LocalDateTime now = LocalDateTime.now();
+        String status = effectiveStatus(auction, now);
+        long remainingSeconds = computeRemainingSeconds(status, auction, now);
         Object rawUserId = session.getAttribute("userId");
         Long currentUserId = rawUserId instanceof Long uid ? uid : null;
 
@@ -129,6 +132,7 @@ public class AuctionController {
         model.addAttribute("auction", auction);
         model.addAttribute("product", product);
         model.addAttribute("effectiveStatus", status);
+        model.addAttribute("remainingSeconds", remainingSeconds);
         model.addAttribute("bids", bidHistory);
         model.addAttribute("winner", winner);
         model.addAttribute("winnerName",
@@ -238,8 +242,19 @@ public class AuctionController {
                 status,
                 bidCount,
                 winner != null ? winnerNames.getOrDefault(winner.getUserId(), "User #" + winner.getUserId()) : null,
-                winner != null ? winner.getAmount() : null
+                winner != null ? winner.getAmount() : null,
+                computeRemainingSeconds(status, auction, now)
         );
+    }
+
+    private long computeRemainingSeconds(String status, Auction auction, LocalDateTime now) {
+        if ("ACTIVE".equals(status) && auction.getEndsAt() != null) {
+            return Math.max(0L, Duration.between(now, auction.getEndsAt()).getSeconds());
+        }
+        if ("SCHEDULED".equals(status) && auction.getStartsAt() != null) {
+            return Math.max(0L, Duration.between(now, auction.getStartsAt()).getSeconds());
+        }
+        return 0L;
     }
 
     private String effectiveStatus(Auction auction, LocalDateTime now) {
@@ -266,7 +281,8 @@ public class AuctionController {
             String status,
             int bidCount,
             String winnerName,
-            BigDecimal winningAmount) {
+            BigDecimal winningAmount,
+            long remainingSeconds) {
     }
 
     public record BidHistoryView(

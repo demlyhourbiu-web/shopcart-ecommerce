@@ -165,7 +165,7 @@
                     </div>
                     <div th:if="${effectiveStatus == 'ACTIVE' or effectiveStatus == 'SCHEDULED'}" class="col-12">
                         <div class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill px-3 py-2 auction-countdown"
-                             th:attr="data-target-iso=${effectiveStatus == 'ACTIVE' ? #temporals.format(auction.endsAt, 'yyyy-MM-dd''T''HH:mm:ss') : #temporals.format(auction.startsAt, 'yyyy-MM-dd''T''HH:mm:ss')},data-mode=${effectiveStatus == 'ACTIVE' ? 'ends' : 'starts'},data-reload-on-expire='true'">
+                             th:attr="data-target-iso=${effectiveStatus == 'ACTIVE' ? #temporals.format(auction.endsAt, 'yyyy-MM-dd''T''HH:mm:ss') : #temporals.format(auction.startsAt, 'yyyy-MM-dd''T''HH:mm:ss')},data-remaining-seconds=${remainingSeconds},data-countdown-key=${'detail-' + auction.id + '-' + effectiveStatus},data-mode=${effectiveStatus == 'ACTIVE' ? 'ends' : 'starts'},data-reload-on-expire='true'">
                             <i class="bi bi-stopwatch me-1"></i><span class="countdown-label">Calculating time remaining...</span>
                         </div>
                     </div>
@@ -261,9 +261,9 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
     (function initDetailCountdown() {
-        let reloadScheduled = false;
+        window.__auctionReloadedKeys = window.__auctionReloadedKeys || {};
         function formatDiff(ms) {
-            if (ms <= 0) return '00s';
+            if (ms <= 0) return '00:00:00';
             const totalSeconds = Math.floor(ms / 1000);
             const days = Math.floor(totalSeconds / 86400);
             const hours = Math.floor((totalSeconds % 86400) / 3600);
@@ -272,18 +272,51 @@
             const pad = function (n) { return String(n).padStart(2, '0'); };
             return (days > 0 ? days + 'd ' : '') + pad(hours) + ':' + pad(mins) + ':' + pad(secs);
         }
+        function ensureDeadline(el) {
+            if (el.dataset.deadlineMs) return Number(el.dataset.deadlineMs);
+            const rawRem = el.dataset.remainingSeconds;
+            if (rawRem !== undefined && rawRem !== '') {
+                const secs = Math.max(0, Number(rawRem) || 0);
+                el.dataset.wasCounting = secs > 0 ? 'true' : 'false';
+                const deadline = Date.now() + secs * 1000;
+                el.dataset.deadlineMs = String(deadline);
+                return deadline;
+            }
+            const target = new Date(el.dataset.targetIso).getTime();
+            if (Number.isNaN(target)) return NaN;
+            el.dataset.wasCounting = (target - Date.now()) > 0 ? 'true' : 'false';
+            el.dataset.deadlineMs = String(target);
+            return target;
+        }
+        function canTriggerReload(reloadKey) {
+            if (window.__auctionReloadPending) return false;
+            if (window.__auctionReloadedKeys[reloadKey]) return false;
+            try {
+                const last = Number(window.sessionStorage.getItem('auctionReload:' + reloadKey) || 0);
+                if (last && (Date.now() - last) < 15000) return false;
+            } catch (e) {}
+            return true;
+        }
+        function markReloadTriggered(reloadKey) {
+            window.__auctionReloadPending = true;
+            window.__auctionReloadedKeys[reloadKey] = Date.now();
+            try {
+                window.sessionStorage.setItem('auctionReload:' + reloadKey, String(Date.now()));
+            } catch (e) {}
+        }
         function tick() {
-            document.querySelectorAll('.auction-countdown[data-target-iso]').forEach(function (el) {
-                const target = new Date(el.dataset.targetIso).getTime();
+            document.querySelectorAll('.auction-countdown[data-remaining-seconds], .auction-countdown[data-target-iso]').forEach(function (el) {
+                const target = ensureDeadline(el);
                 if (Number.isNaN(target)) return;
                 const diff = target - Date.now();
                 const label = el.querySelector('.countdown-label') || el;
                 const prefix = el.dataset.mode === 'starts' ? 'Starts in ' : 'Ends in ';
                 if (diff <= 0) {
                     label.textContent = el.dataset.mode === 'starts' ? 'Opening now...' : 'Auction closed - awarding winner...';
-                    if (el.dataset.reloadOnExpire === 'true' && !reloadScheduled) {
-                        reloadScheduled = true;
-                        window.setTimeout(function () { window.location.reload(); }, 1200);
+                    const reloadKey = window.location.pathname + ':' + (el.dataset.countdownKey || el.dataset.targetIso || 'cd');
+                    if (el.dataset.reloadOnExpire === 'true' && el.dataset.wasCounting === 'true' && canTriggerReload(reloadKey)) {
+                        markReloadTriggered(reloadKey);
+                        window.setTimeout(function () { window.location.reload(); }, 1500);
                     }
                 } else {
                     label.textContent = prefix + formatDiff(diff);

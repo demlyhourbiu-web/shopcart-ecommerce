@@ -16,6 +16,9 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -93,6 +96,9 @@ public class DashboardModulesController {
                 auctionService.closeExpiredAuctions();
                 model.addAttribute("managedAuctions", auctionService.getAuctions());
                 model.addAttribute("productNamesById", buildProductNamesMap(model));
+                model.addAttribute("serverNowIso",
+                        LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")));
+                model.addAttribute("serverZoneId", ZoneId.systemDefault().getId());
             }
             case "bids" -> {
                 auctionService.closeExpiredAuctions();

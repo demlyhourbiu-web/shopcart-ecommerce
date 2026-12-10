@@ -130,6 +130,10 @@ class DashboardModulesControllerTest {
         mockMvc.perform(get("/admin/modules/customers").session(session))
                 .andExpect(status().isOk())
                 .andExpect(model().attributeExists("managedCustomers", "registeredUsers"));
+
+        mockMvc.perform(get("/admin/modules/auctions").session(session))
+                .andExpect(status().isOk())
+                .andExpect(model().attributeExists("managedAuctions", "serverNowIso", "serverZoneId"));
     }
 
     @Test
