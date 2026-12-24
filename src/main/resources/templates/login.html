@@ -10,10 +10,17 @@
     <style>
         :root {
             --brand: #07875d;
+            --brand-hover: #06724e;
             --brand-dark: #003d29;
+            --brand-soft: #e9f7f1;
+            --brand-border: #bfe3d2;
+            --brand-ring: rgba(7, 135, 93, 0.14);
             --ink: #172b24;
             --muted: #74817b;
         }
+
+        a { color: var(--brand); }
+        a:hover { color: var(--brand-dark); }
 
         * { box-sizing: border-box; }
 
@@ -250,6 +257,41 @@
 
         .auth-switch a:hover { color: var(--brand-dark); text-decoration: underline; }
         .alert { border: 0; border-radius: 12px; font-size: 0.86rem; }
+        .alert-info {
+            background: var(--brand-soft);
+            color: var(--brand-dark);
+            border: 1px solid var(--brand-border);
+        }
+
+        .auth-tabs {
+            background: #eff5f2;
+            border: 1px solid #dfeae4;
+            padding: 4px;
+            border-radius: 12px;
+        }
+        .auth-tabs .nav-link {
+            color: #466055;
+            border-radius: 9px;
+            font-weight: 700;
+            transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+        }
+        .auth-tabs .nav-link:hover {
+            color: var(--brand-dark);
+            background: rgba(7, 135, 93, 0.07);
+        }
+        .auth-tabs .nav-link.active {
+            background: linear-gradient(100deg, var(--brand), #0b9a68);
+            color: #fff;
+            box-shadow: 0 4px 12px rgba(7, 135, 93, 0.22);
+        }
+        .auth-tabs .nav-link:focus-visible,
+        .btn-auth:focus-visible,
+        .btn-google:focus-visible,
+        a:focus-visible {
+            outline: 2px solid var(--brand);
+            outline-offset: 2px;
+            box-shadow: 0 0 0 4px var(--brand-ring);
+        }
 
         .auth-divider {
             display: flex;
@@ -357,15 +399,15 @@
                 <i class="bi bi-info-circle-fill"></i><span>You have been signed out.</span>
             </div>
 
-            <ul class="nav nav-pills nav-fill bg-light p-1 rounded-3 mb-3" role="tablist">
+            <ul class="nav nav-pills nav-fill auth-tabs mb-3" role="tablist">
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link active fw-semibold rounded-3 py-2" data-bs-toggle="pill"
+                    <button class="nav-link active py-2" data-bs-toggle="pill"
                             data-bs-target="#loginPasswordPane" type="button" role="tab">
                         <i class="bi bi-key me-1"></i>Password
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link fw-semibold rounded-3 py-2 text-dark" data-bs-toggle="pill"
+                    <button class="nav-link py-2" data-bs-toggle="pill"
                             data-bs-target="#loginOtpPane" type="button" role="tab">
                         <i class="bi bi-envelope-check me-1"></i>Email OTP
                     </button>

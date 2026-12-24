@@ -9,13 +9,34 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <style>
         :root {
+            --brand: #07875d;
+            --brand-dark: #003d29;
             --brand-green: #003d29;
             --brand-green-hover: #00291b;
+            --brand-soft: #e9f7f1;
+            --brand-border: #bfe3d2;
+            --brand-ring: rgba(7, 135, 93, 0.14);
         }
         body {
             font-family: 'Plus Jakarta Sans', sans-serif;
             background-color: #f6f8f7;
             color: #191c1f;
+        }
+        a { color: var(--brand); }
+        a:hover { color: var(--brand-dark); }
+        .form-control:focus, .form-select:focus {
+            border-color: #a8d8c3;
+            box-shadow: 0 0 0 4px var(--brand-ring);
+        }
+        .alert-info {
+            background-color: var(--brand-soft);
+            color: var(--brand-dark);
+            border: 1px solid var(--brand-border);
+        }
+        a:focus-visible, .btn:focus-visible, .btn-brand:focus-visible {
+            outline: 2px solid var(--brand);
+            outline-offset: 2px;
+            box-shadow: 0 0 0 4px var(--brand-ring);
         }
         .portal-card {
             background: #ffffff;

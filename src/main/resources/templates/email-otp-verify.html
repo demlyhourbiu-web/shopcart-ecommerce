@@ -10,10 +10,16 @@
     <style>
         :root {
             --brand: #07875d;
+            --brand-hover: #06724e;
             --brand-dark: #003d29;
+            --brand-soft: #e9f7f1;
+            --brand-border: #bfe3d2;
+            --brand-ring: rgba(7, 135, 93, 0.14);
             --ink: #172b24;
             --muted: #74817b;
         }
+        a { color: var(--brand); }
+        a:hover { color: var(--brand-dark); }
         * { box-sizing: border-box; }
         body {
             min-height: 100vh;
@@ -173,11 +179,28 @@
             font-size: 0.86rem;
             font-weight: 700;
         }
+        .btn-resend:hover:not(:disabled) {
+            border-color: var(--brand-border);
+            background: var(--brand-soft);
+            color: var(--brand-dark);
+        }
         .btn-resend:disabled { opacity: 0.55; cursor: not-allowed; }
+        .btn-auth:focus-visible,
+        .btn-resend:focus-visible,
+        a:focus-visible {
+            outline: 2px solid var(--brand);
+            outline-offset: 2px;
+            box-shadow: 0 0 0 4px var(--brand-ring);
+        }
         .auth-switch { margin: 22px 0 0; color: var(--muted); font-size: 0.85rem; text-align: center; }
         .auth-switch a { color: var(--brand); font-weight: 800; text-decoration: none; }
         .auth-switch a:hover { color: var(--brand-dark); text-decoration: underline; }
         .alert { border: 0; border-radius: 12px; font-size: 0.86rem; }
+        .alert-info {
+            background: var(--brand-soft);
+            color: var(--brand-dark);
+            border: 1px solid var(--brand-border);
+        }
         @media (max-width: 720px) {
             body { padding: 18px 14px; }
             .auth-shell { min-height: 0; grid-template-columns: 1fr; border-radius: 21px; }
