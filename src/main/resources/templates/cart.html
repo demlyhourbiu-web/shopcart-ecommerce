@@ -344,6 +344,13 @@ function showEmptyCart() {
     if (summary) summary.remove();
 }
 
+function cartCsrfHeaders(extra) {
+    const h = Object.assign({}, extra || {});
+    const m = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
+    if (m) h['X-XSRF-TOKEN'] = decodeURIComponent(m[1]);
+    return h;
+}
+
 function updateCartTotals(cart) {
     document.getElementById('cartSubtotal').textContent = formatCartMoney(cart.subtotal);
     document.getElementById('cartTotal').textContent = formatCartMoney(cart.total);
@@ -361,10 +368,11 @@ document.querySelectorAll('.cart-quantity-step').forEach(function(button) {
         try {
             const response = await fetch('/cart/update', {
                 method: 'POST',
-                headers: {
+                credentials: 'same-origin',
+                headers: cartCsrfHeaders({
                     'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
                     'X-Requested-With': 'XMLHttpRequest'
-                },
+                }),
                 body: new URLSearchParams({
                     productId: row.dataset.productId,
                     quantity: quantity
@@ -396,7 +404,8 @@ document.querySelectorAll('.remove-cart-item').forEach(function(button) {
         try {
             const response = await fetch('/cart/remove/' + encodeURIComponent(row.dataset.productId), {
                 method: 'POST',
-                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                credentials: 'same-origin',
+                headers: cartCsrfHeaders({ 'X-Requested-With': 'XMLHttpRequest' })
             });
             if (!response.ok) throw new Error('HTTP error ' + response.status);
 
@@ -423,7 +432,8 @@ if (clearCartButton) {
         try {
             const response = await fetch('/cart/clear', {
                 method: 'POST',
-                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                credentials: 'same-origin',
+                headers: cartCsrfHeaders({ 'X-Requested-With': 'XMLHttpRequest' })
             });
             if (!response.ok) throw new Error('HTTP error ' + response.status);
             await response.json();

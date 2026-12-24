@@ -2,6 +2,7 @@ package com.example.myproject.twd.config;
 
 import com.example.myproject.twd.entity.*;
 import com.example.myproject.twd.repository.*;
+import com.example.myproject.twd.service.SalesAnalyticsSeedService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
@@ -38,7 +39,8 @@ public class DataInitializer {
             TransactionRepository transactionRepo,
             UserRepository userRepo,
             CustomerRepository customerRepo,
-            PasswordEncoder passwordEncoder) {
+            PasswordEncoder passwordEncoder,
+            SalesAnalyticsSeedService salesAnalyticsSeedService) {
         return args -> {
             // Seed Categories from Image 2
             if (categoryRepo.count() == 0) {
@@ -226,6 +228,16 @@ public class DataInitializer {
                 userRepo.save(admin);
             }
 
+            userRepo.findAll().forEach(existingUser -> {
+                if (existingUser.getHasPassword() == null) {
+                    boolean resolvedHasPassword = !("GOOGLE".equalsIgnoreCase(existingUser.getAuthProvider())
+                            || "EMAIL_OTP".equalsIgnoreCase(existingUser.getAuthProvider()))
+                            && existingUser.getPassword() != null && !existingUser.getPassword().isBlank();
+                    existingUser.setHasPassword(resolvedHasPassword);
+                    userRepo.save(existingUser);
+                }
+            });
+
             if (customerRepo.count() == 0) {
                 userRepo.findAll().forEach(user -> {
                     if (user.getEmail() != null && !user.getEmail().isBlank()
@@ -241,6 +253,8 @@ public class DataInitializer {
                     }
                 });
             }
+
+            salesAnalyticsSeedService.ensureCatalogAndHistoricalSales();
         };
     }
 }

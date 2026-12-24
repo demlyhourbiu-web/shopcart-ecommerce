@@ -26,7 +26,7 @@ import java.util.Set;
 public class PaymentApiController {
 
     private static final Set<String> PAYMENT_STATUSES =
-            Set.of("PENDING", "PAID", "FAILED", "REFUNDED", "CANCELLED", "EXPIRED", "UNPAID");
+            Set.of("PENDING", "PAID", "DELIVERED", "FAILED", "REFUNDED", "CANCELLED", "EXPIRED", "UNPAID");
 
     private final PaymentRepository paymentRepository;
     private final OrderRepository orderRepository;
@@ -77,12 +77,8 @@ public class PaymentApiController {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Payment provider does not match the order");
         }
         String status = normalizeStatus(request.status());
-        if (!"COD".equals(order.getPaymentProvider()) && !"PENDING".equals(status)) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT, "Online payment status is controlled by its payment provider");
-        }
-        if ("PAID".equals(order.getPaymentStatus()) && !"PAID".equals(status)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "A paid order cannot be downgraded");
+        if ("CANCELLED".equals(order.getStatus()) && ("PAID".equals(status) || "DELIVERED".equals(status))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Cancelled orders cannot receive payments");
         }
         Payment payment = paymentRepository.findFirstByOrderIdOrderByCreatedAtDesc(order.getId())
                 .orElseGet(Payment::new);
@@ -93,7 +89,8 @@ public class PaymentApiController {
         payment.setAmount(request.amount());
         payment.setStatus(status);
         Payment saved = paymentRepository.save(payment);
-        order.setPaymentStatus(status);
+        applyOrderStateFromPaymentStatus(order, status);
+        orderRepository.save(order);
         return ResponseEntity.status(alreadyRecorded ? HttpStatus.OK : HttpStatus.CREATED).body(saved);
     }
 
@@ -107,22 +104,40 @@ public class PaymentApiController {
         Payment payment = findPayment(id);
         Order order = findOrder(payment.getOrderId());
         String status = normalizeStatus(request.status());
-        if (!"COD".equals(order.getPaymentProvider()) && !"PENDING".equals(status)) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT, "Online payment status is controlled by its payment provider");
-        }
-        if ("CANCELLED".equals(order.getStatus())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Cancelled orders cannot receive payments");
-        }
-        if ("PAID".equals(order.getPaymentStatus()) && !"PAID".equals(status)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "A paid order cannot be downgraded");
+        if ("CANCELLED".equals(order.getStatus()) && ("PAID".equals(status) || "DELIVERED".equals(status))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Cancelled orders cannot be marked paid or delivered");
         }
         payment.setStatus(status);
-        if ("PAID".equals(status)) order.setPaymentStatus("PAID");
-        else if ("PENDING".equals(status) || "FAILED".equals(status) || "REFUNDED".equals(status)) {
-            order.setPaymentStatus(status);
-        }
+        applyOrderStateFromPaymentStatus(order, status);
+        orderRepository.save(order);
         return paymentRepository.save(payment);
+    }
+
+    private void applyOrderStateFromPaymentStatus(Order order, String status) {
+        switch (status) {
+            case "DELIVERED" -> {
+                order.setPaymentStatus("PAID");
+                if (!"CANCELLED".equalsIgnoreCase(order.getStatus())) {
+                    order.setStatus("COMPLETED");
+                }
+            }
+            case "PAID" -> {
+                order.setPaymentStatus("PAID");
+                if ("PAYMENT_PENDING".equalsIgnoreCase(order.getStatus())
+                        || "PLACED".equalsIgnoreCase(order.getStatus())) {
+                    order.setStatus("PROCESSING");
+                }
+            }
+            case "CANCELLED" -> {
+                order.setPaymentStatus("CANCELLED");
+                if (!"CANCELLED".equalsIgnoreCase(order.getStatus())) {
+                    order.setStatus("CANCELLED");
+                }
+            }
+            case "REFUNDED", "FAILED", "PENDING", "EXPIRED", "UNPAID" -> order.setPaymentStatus(status);
+            default -> {
+            }
+        }
     }
 
     private Payment findPayment(Long id) {

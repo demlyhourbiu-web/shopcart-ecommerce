@@ -6,6 +6,7 @@ import com.example.myproject.twd.entity.User;
 import com.example.myproject.twd.repository.OrderRepository;
 import com.example.myproject.twd.service.ShoppingCartService;
 import com.example.myproject.twd.service.UserService;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -20,10 +21,13 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
@@ -117,6 +121,8 @@ class CustomerPortalControllerTest {
 
         mockMvc.perform(post("/account/profile")
                         .session(session)
+                        .cookie(new Cookie("XSRF-TOKEN", "test-csrf"))
+                        .param("_csrf", "test-csrf")
                         .param("fullName", "Updated Buyer")
                         .param("email", "updated@example.com")
                         .param("phoneNumber", "012345678"))
@@ -147,6 +153,8 @@ class CustomerPortalControllerTest {
         mockMvc.perform(multipart("/account/profile")
                         .file(imageFile)
                         .session(session)
+                        .cookie(new Cookie("XSRF-TOKEN", "test-csrf"))
+                        .param("_csrf", "test-csrf")
                         .param("fullName", "Buyer")
                         .param("email", "buyer@example.com")
                         .param("phoneNumber", ""))
@@ -156,11 +164,100 @@ class CustomerPortalControllerTest {
 
         assertTrue(String.valueOf(session.getAttribute("profileImageUrl")).startsWith("/uploads/avatars/"));
 
-        mockMvc.perform(post("/account/avatar/delete").session(session))
+        mockMvc.perform(post("/account/avatar/delete")
+                        .session(session)
+                        .cookie(new Cookie("XSRF-TOKEN", "test-csrf"))
+                        .param("_csrf", "test-csrf"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/account"))
                 .andExpect(flash().attribute("profileSuccess", "Profile image removed successfully."));
 
         assertNull(session.getAttribute("profileImageUrl"));
+    }
+
+    @Test
+    void accountPageShowsSetPasswordFormWhenUserHasNoPassword() throws Exception {
+        User googleOnlyUser = new User("alice", "alice@gmail.com", "placeholder");
+        googleOnlyUser.setId(9L);
+        googleOnlyUser.setAuthProvider("GOOGLE");
+        googleOnlyUser.setHasPassword(false);
+
+        when(userService.findById(9L)).thenReturn(Optional.of(googleOnlyUser));
+        when(shoppingCartService.resolveWebCart(any())).thenReturn(new CartDto());
+        when(orderRepository.findCustomerOrders(9L, "alice@gmail.com")).thenReturn(List.of());
+
+        MockHttpSession session = new MockHttpSession();
+        session.setAttribute("userId", 9L);
+
+        mockMvc.perform(get("/account").session(session))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("hasPassword", false))
+                .andExpect(content().string(containsString("id=\"setPasswordForm\"")))
+                .andExpect(content().string(not(containsString("name=\"currentPassword\""))));
+    }
+
+    @Test
+    void setPasswordEndpointRequiresCsrfAndUpdatesSessionUser() throws Exception {
+        User otpUser = new User("bob", "bob@example.com", "placeholder");
+        otpUser.setId(11L);
+        otpUser.setAuthProvider("EMAIL_OTP");
+        otpUser.setHasPassword(false);
+
+        User updatedUser = new User("bob", "bob@example.com", "encoded-new");
+        updatedUser.setId(11L);
+        updatedUser.setAuthProvider("EMAIL_OTP");
+        updatedUser.setHasPassword(true);
+
+        when(userService.findById(11L)).thenReturn(Optional.of(otpUser));
+        when(userService.setPassword(11L, "Secret123", "Secret123")).thenReturn(updatedUser);
+
+        MockHttpSession session = new MockHttpSession();
+        session.setAttribute("userId", 11L);
+
+        mockMvc.perform(post("/account/set-password")
+                        .session(session)
+                        .param("newPassword", "Secret123")
+                        .param("confirmPassword", "Secret123"))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/account/set-password")
+                        .session(session)
+                        .cookie(new Cookie("XSRF-TOKEN", "test-csrf"))
+                        .param("_csrf", "test-csrf")
+                        .param("newPassword", "Secret123")
+                        .param("confirmPassword", "Secret123"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/account"))
+                .andExpect(flash().attribute(
+                        "passwordSuccess",
+                        "Password set successfully! You can now sign in with your email and password."));
+
+        verify(userService).setPassword(eq(11L), eq("Secret123"), eq("Secret123"));
+        assertTrue(((User) session.getAttribute("user")).isHasPassword());
+    }
+
+    @Test
+    void updatePasswordEndpointSucceedsWhenUserHasPassword() throws Exception {
+        User localUser = new User("carol", "carol@example.com", "encoded-old");
+        localUser.setId(15L);
+        localUser.setHasPassword(true);
+
+        when(userService.findById(15L)).thenReturn(Optional.of(localUser));
+
+        MockHttpSession session = new MockHttpSession();
+        session.setAttribute("userId", 15L);
+
+        mockMvc.perform(post("/account/password")
+                        .session(session)
+                        .cookie(new Cookie("XSRF-TOKEN", "test-csrf"))
+                        .param("_csrf", "test-csrf")
+                        .param("currentPassword", "OldPass123")
+                        .param("newPassword", "NewPass123")
+                        .param("confirmPassword", "NewPass123"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/account"))
+                .andExpect(flash().attribute("passwordSuccess", "Password changed successfully."));
+
+        verify(userService).changePassword(15L, "OldPass123", "NewPass123", "NewPass123");
     }
 }

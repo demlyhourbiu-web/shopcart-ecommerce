@@ -40,6 +40,10 @@ public class UserService {
         }
         // BCrypt Password Hashing
         user.setPassword(encoder.encode(user.getPassword()));
+        user.setHasPassword(true);
+        if (user.getAuthProvider() == null || user.getAuthProvider().isBlank()) {
+            user.setAuthProvider("LOCAL");
+        }
         if (user.getCreatedAt() == null) {
             user.setCreatedAt(LocalDateTime.now());
         }
@@ -48,9 +52,17 @@ public class UserService {
         return "success";
     }
 
-    public User login(String username, String password) {
-        User user = userRepository.findByUsername(username).orElse(null);
-        if (user != null && encoder.matches(password, user.getPassword())) {
+    public User login(String usernameOrEmail, String password) {
+        if (usernameOrEmail == null || usernameOrEmail.isBlank() || password == null || password.isEmpty()) {
+            return null;
+        }
+        String key = usernameOrEmail.trim();
+        User user = userRepository.findByUsername(key)
+                .or(() -> userRepository.findByEmailIgnoreCase(key))
+                .orElse(null);
+        if (user != null && user.isHasPassword()
+                && user.getPassword() != null && !user.getPassword().isBlank()
+                && encoder.matches(password, user.getPassword())) {
             user.setLastLogin(LocalDateTime.now());
             userRepository.save(user);
             return user;
@@ -121,20 +133,44 @@ public class UserService {
         return updateProfileImage(userId, null);
     }
 
+    public User setPassword(Long userId, String newPassword, String confirmPassword) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User account not found."));
+        if (user.isHasPassword()) {
+            throw new IllegalArgumentException("Password is already set. Use Change Password instead.");
+        }
+        validatePasswordPair(newPassword, confirmPassword);
+        user.setPassword(encoder.encode(newPassword));
+        user.setHasPassword(true);
+        return userRepository.save(user);
+    }
+
     public void changePassword(Long userId, String currentPassword, String newPassword, String confirmPassword) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User account not found."));
-        if (currentPassword == null || !encoder.matches(currentPassword, user.getPassword())) {
+        if (!user.isHasPassword()) {
+            throw new IllegalArgumentException("No password is set on this account yet. Use Set New Password first.");
+        }
+        if (currentPassword == null || user.getPassword() == null
+                || !encoder.matches(currentPassword, user.getPassword())) {
             throw new IllegalArgumentException("Current password is incorrect.");
         }
+        validatePasswordPair(newPassword, confirmPassword);
+        user.setPassword(encoder.encode(newPassword));
+        user.setHasPassword(true);
+        userRepository.save(user);
+    }
+
+    private void validatePasswordPair(String newPassword, String confirmPassword) {
         if (newPassword == null || newPassword.length() < 8) {
             throw new IllegalArgumentException("New password must be at least 8 characters!");
+        }
+        if (newPassword.length() > 72) {
+            throw new IllegalArgumentException("New password must be at most 72 characters!");
         }
         if (confirmPassword == null || !newPassword.equals(confirmPassword)) {
             throw new IllegalArgumentException("New passwords do not match!");
         }
-        user.setPassword(encoder.encode(newPassword));
-        userRepository.save(user);
     }
 
     /**
@@ -154,7 +190,7 @@ public class UserService {
 
         Optional<User> existing = userRepository.findByGoogleId(normalizedGoogleId);
         if (existing.isEmpty()) {
-            existing = userRepository.findByEmail(normalizedEmail);
+            existing = userRepository.findByEmailIgnoreCase(normalizedEmail);
         }
 
         if (existing.isPresent()) {
@@ -169,6 +205,9 @@ public class UserService {
             if (normalizedPicture != null && shouldSyncExternalPicture(user.getProfileImageUrl())) {
                 user.setProfileImageUrl(normalizedPicture);
             }
+            if (user.getHasPassword() == null) {
+                user.setHasPassword(user.isHasPassword());
+            }
             user.setEmailVerified(true);
             user.setLastLogin(LocalDateTime.now());
             User savedExisting = userRepository.save(user);
@@ -181,9 +220,8 @@ public class UserService {
         newUser.setEmail(normalizedEmail);
         newUser.setFullName(fullName != null && !fullName.isBlank() ? fullName.trim() : null);
         newUser.setProfileImageUrl(normalizedPicture);
-        byte[] randomSecret = new byte[32];
-        secureRandom.nextBytes(randomSecret);
-        newUser.setPassword(encoder.encode(Base64.getUrlEncoder().withoutPadding().encodeToString(randomSecret)));
+        newUser.setPassword(generateUnusablePasswordHash());
+        newUser.setHasPassword(false);
         newUser.setRole("ROLE_USER");
         newUser.setGoogleId(normalizedGoogleId);
         newUser.setAuthProvider("GOOGLE");
@@ -193,6 +231,54 @@ public class UserService {
         User savedNew = userRepository.save(newUser);
         syncCustomerFromUser(savedNew);
         return savedNew;
+    }
+
+    /**
+     * Links an existing user by email or creates a new passwordless EMAIL_OTP user after OTP verification.
+     */
+    public User findOrCreateEmailOtpUser(String email, String fullName) {
+        String normalizedEmail = email != null ? email.trim().toLowerCase(Locale.ROOT) : "";
+        if (normalizedEmail.isEmpty()) {
+            throw new IllegalArgumentException("Email address is required.");
+        }
+
+        Optional<User> existing = userRepository.findByEmailIgnoreCase(normalizedEmail);
+        if (existing.isPresent()) {
+            User user = existing.get();
+            if ((user.getFullName() == null || user.getFullName().isBlank())
+                    && fullName != null && !fullName.isBlank()) {
+                user.setFullName(fullName.trim());
+            }
+            if (user.getHasPassword() == null) {
+                user.setHasPassword(user.isHasPassword());
+            }
+            user.setEmailVerified(true);
+            user.setLastLogin(LocalDateTime.now());
+            User savedExisting = userRepository.save(user);
+            syncCustomerFromUser(savedExisting);
+            return savedExisting;
+        }
+
+        User newUser = new User();
+        newUser.setUsername(generateUniqueUsername(normalizedEmail));
+        newUser.setEmail(normalizedEmail);
+        newUser.setFullName(fullName != null && !fullName.isBlank() ? fullName.trim() : null);
+        newUser.setPassword(generateUnusablePasswordHash());
+        newUser.setHasPassword(false);
+        newUser.setRole("ROLE_USER");
+        newUser.setAuthProvider("EMAIL_OTP");
+        newUser.setEmailVerified(true);
+        newUser.setCreatedAt(LocalDateTime.now());
+        newUser.setLastLogin(LocalDateTime.now());
+        User savedNew = userRepository.save(newUser);
+        syncCustomerFromUser(savedNew);
+        return savedNew;
+    }
+
+    private String generateUnusablePasswordHash() {
+        byte[] randomSecret = new byte[32];
+        secureRandom.nextBytes(randomSecret);
+        return encoder.encode(Base64.getUrlEncoder().withoutPadding().encodeToString(randomSecret));
     }
 
     public void syncCustomerFromUser(User user) {

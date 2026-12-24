@@ -257,13 +257,13 @@
     </div>
 
     <div class="row g-4" th:unless="${#lists.isEmpty(auctions)}">
-        <div class="col-md-6 col-lg-4" th:each="auction : ${auctions}">
+        <div class="col-md-6 col-lg-4" th:each="auction : ${auctions}" th:attr="data-auction-card-id=${auction.id}">
             <div class="auction-card">
                 <div class="auction-thumb">
-                    <span class="position-absolute top-0 start-0 m-3 badge rounded-pill px-3 py-2"
+                    <span class="position-absolute top-0 start-0 m-3 badge rounded-pill px-3 py-2 auction-card-status"
                           th:classappend="${auction.status == 'ACTIVE'} ? ' text-bg-success' : (${auction.status == 'SCHEDULED'} ? ' text-bg-warning' : ' text-bg-secondary')"
                           th:text="${auction.status}">ACTIVE</span>
-                    <span class="position-absolute top-0 end-0 m-3 badge text-bg-light border rounded-pill"
+                    <span class="position-absolute top-0 end-0 m-3 badge text-bg-light border rounded-pill auction-card-bid-count"
                           th:text="${auction.bidCount + ' bids'}">0 bids</span>
                     <img th:if="${auction.productImage != null}" th:src="${auction.productImage}" th:alt="${auction.productName}">
                     <i th:if="${auction.productImage == null}" class="bi bi-box-seam fs-1 text-muted"></i>
@@ -275,7 +275,7 @@
                     <div class="row g-2 p-3 rounded-3 bg-light mb-3">
                         <div class="col-6">
                             <div class="small text-muted">Current Bid</div>
-                            <div class="fs-5 fw-bold text-success" th:text="${'$' + #numbers.formatDecimal(auction.currentPrice, 1, 'COMMA', 2, 'POINT')}">$0.00</div>
+                            <div class="fs-5 fw-bold text-success auction-card-current-price" th:text="${'$' + #numbers.formatDecimal(auction.currentPrice, 1, 'COMMA', 2, 'POINT')}">$0.00</div>
                         </div>
                         <div class="col-6 text-end">
                             <div class="small text-muted">Starting Price</div>
@@ -376,6 +376,33 @@
         }
         tick();
         window.setInterval(tick, 1000);
+
+        const applyListSnapshot = function (items) {
+            if (!Array.isArray(items)) return;
+            items.forEach(function (item) {
+                const card = document.querySelector('[data-auction-card-id="' + item.id + '"]');
+                if (!card) return;
+                const priceEl = card.querySelector('.auction-card-current-price');
+                if (priceEl) {
+                    priceEl.textContent = '$' + Number(item.currentPrice || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                }
+                const bidsEl = card.querySelector('.auction-card-bid-count');
+                if (bidsEl) bidsEl.textContent = String(item.totalBids ?? 0) + ' bids';
+                const statusEl = card.querySelector('.auction-card-status');
+                if (statusEl && item.status) statusEl.textContent = item.status;
+            });
+        };
+        if (typeof window.EventSource === 'function') {
+            const es = new EventSource('/api/auctions/stream');
+            es.addEventListener('snapshot', function (ev) { try { applyListSnapshot(JSON.parse(ev.data)); } catch (e) {} });
+            es.addEventListener('auctions-update', function (ev) { try { applyListSnapshot(JSON.parse(ev.data)); } catch (e) {} });
+        }
+        window.setInterval(function () {
+            fetch('/api/auctions/live', { credentials: 'same-origin' })
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (data) { if (data) applyListSnapshot(data); })
+                .catch(function () {});
+        }, 5000);
     })();
 </script>
 </body>

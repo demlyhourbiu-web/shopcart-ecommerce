@@ -96,6 +96,7 @@ public class AdminUserApiController {
         user.setFullName(blankToNull(request.fullName()));
         user.setPhoneNumber(blankToNull(request.phoneNumber()));
         user.setPassword(userService.encodeRawPassword(request.password()));
+        user.setHasPassword(true);
         user.setRole(normalizeRole(request.role()));
         user.setAuthProvider("LOCAL");
         user.setEmailVerified(true);
@@ -144,6 +145,7 @@ public class AdminUserApiController {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password must be at least 8 characters");
             }
             user.setPassword(userService.encodeRawPassword(request.password()));
+            user.setHasPassword(true);
         }
 
         User saved = userRepository.save(user);

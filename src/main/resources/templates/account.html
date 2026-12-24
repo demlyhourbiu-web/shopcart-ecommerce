@@ -170,12 +170,38 @@
 
         <div class="col-lg-5">
             <div class="portal-card h-100">
-                <h5 class="fw-bold mb-3"><i class="bi bi-shield-lock text-success me-2"></i>Change Password</h5>
+                <h5 class="fw-bold mb-3">
+                    <i class="bi bi-shield-lock text-success me-2"></i>
+                    <span th:text="${hasPassword} ? 'Change Password' : 'Set New Password'">Change Password</span>
+                </h5>
 
                 <div th:if="${passwordSuccess}" class="alert alert-success rounded-3 py-2" role="status" th:text="${passwordSuccess}"></div>
                 <div th:if="${passwordError}" class="alert alert-danger rounded-3 py-2" role="alert" th:text="${passwordError}"></div>
 
-                <form th:action="@{/account/password}" method="post" class="row g-3">
+                <div th:if="${!hasPassword}" class="alert alert-info rounded-3 py-2 small">
+                    <i class="bi bi-info-circle me-1"></i>
+                    Set a password to sign in with your email and password anytime, in addition to Google or Email OTP.
+                </div>
+
+                <!-- When has_password == false: Set New Password (no Current Password field) -->
+                <form th:if="${!hasPassword}" th:action="@{/account/set-password}" method="post" class="row g-3" id="setPasswordForm">
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold text-muted" for="setNewPass">New Password</label>
+                        <input id="setNewPass" type="password" name="newPassword" class="form-control rounded-3" minlength="8" placeholder="At least 8 characters" required>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold text-muted" for="setConfPass">Confirm New Password</label>
+                        <input id="setConfPass" type="password" name="confirmPassword" class="form-control rounded-3" minlength="8" placeholder="Repeat new password" required>
+                    </div>
+                    <div class="col-12 pt-2">
+                        <button type="submit" class="btn btn-success rounded-pill px-4 fw-semibold">
+                            Set Password
+                        </button>
+                    </div>
+                </form>
+
+                <!-- When has_password == true: Change Password (with Current Password) -->
+                <form th:if="${hasPassword}" th:action="@{/account/password}" method="post" class="row g-3" id="changePasswordForm">
                     <div class="col-12">
                         <label class="form-label small fw-semibold text-muted" for="currPass">Current Password</label>
                         <input id="currPass" type="password" name="currentPassword" class="form-control rounded-3" required>

@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Shopcart Admin - ML.NET Sales Forecast</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --bg-main: #f5f7fb;
+            --bg-card: #ffffff;
+            --border-color: #e6eaf0;
+            --text-primary: #1f2937;
+            --text-secondary: #667085;
+            --accent-green: #07875d;
+            --accent-indigo: #4f46e5;
+        }
+        body {
+            font-family: 'Plus Jakarta Sans', 'Noto Sans Khmer', sans-serif;
+            background: var(--bg-main);
+            color: var(--text-primary);
+            margin: 0;
+        }
+        .layout { min-height: 100vh; display: flex; }
+        .sidebar {
+            width: 250px;
+            flex: 0 0 250px;
+            background: #fff;
+            border-right: 1px solid var(--border-color);
+            padding: 22px 14px;
+            display: flex;
+            flex-direction: column;
+        }
+        .brand { color: #07875d; font-weight: 800; font-size: 1.15rem; padding: 4px 12px 22px; }
+        .side-title {
+            color: #98a2b3;
+            font-size: .72rem;
+            font-weight: 700;
+            letter-spacing: .08em;
+            margin: 18px 12px 8px;
+            text-transform: uppercase;
+        }
+        .nav-link { color: #667085; border-radius: 9px; padding: 9px 12px; font-size: .9rem; font-weight: 500; }
+        .nav-link:hover, .nav-link.active { background: #e9f7f1; color: #087f5b; font-weight: 600; }
+        .main { min-width: 0; flex: 1; padding: 26px clamp(16px, 3vw, 40px) 44px; }
+        .fino-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            box-shadow: 0 5px 18px rgba(16, 24, 40, .045);
+        }
+        .kpi-card { padding: 18px 20px; height: 100%; }
+        .kpi-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+        }
+        .kpi-value { font-size: 1.55rem; font-weight: 800; letter-spacing: -0.02em; margin: 8px 0 4px; }
+        .chart-box { position: relative; height: 340px; width: 100%; }
+        .table th {
+            white-space: nowrap;
+            color: #667085;
+            font-size: .75rem;
+            text-transform: uppercase;
+            letter-spacing: .04em;
+            background: #f8fafc;
+        }
+        .table td { vertical-align: middle; font-size: .88rem; }
+        .badge-soft-green { background: #e9f7f1; color: #087f5b; }
+        .badge-soft-indigo { background: #eef2ff; color: #4338ca; }
+        .badge-soft-amber { background: #fef3c7; color: #b45309; }
+        .badge-soft-red { background: #fee2e2; color: #b91c1c; }
+        .accordion-button:not(.collapsed) {
+            background-color: #f8fafc;
+            color: #0f172a;
+            box-shadow: none;
+        }
+        @media (max-width: 900px) {
+            .layout { display: block; }
+            .sidebar { width: 100%; padding: 12px; }
+            .sidebar nav { display: flex; flex-wrap: wrap; gap: 4px; }
+            .side-title { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+<div class="layout">
+    <aside class="sidebar">
+        <div class="brand"><i class="bi bi-bag-check me-2"></i>Shopcart Admin</div>
+        <div class="side-title">Store dashboard</div>
+        <nav class="nav flex-column">
+            <a class="nav-link" th:href="@{/dashboard}"><i class="bi bi-grid me-2"></i>Overview</a>
+            <a class="nav-link" th:href="@{/categories}"><i class="bi bi-tags me-2"></i>Categories</a>
+            <a class="nav-link" th:href="@{/products}"><i class="bi bi-box-seam me-2"></i>Products</a>
+            <a class="nav-link" th:href="@{/orders}"><i class="bi bi-receipt me-2"></i>Orders</a>
+            <a class="nav-link" th:href="@{/cart}" target="_blank"><i class="bi bi-cart3 me-2"></i>Shopping cart</a>
+        </nav>
+        <div class="side-title">AI &amp; Analytics</div>
+        <nav class="nav flex-column">
+            <a class="nav-link active" th:href="@{/admin/ml-forecast}"><i class="bi bi-graph-up-arrow me-2"></i>ML.NET Forecast</a>
+        </nav>
+        <div class="side-title">Management modules</div>
+        <nav class="nav flex-column">
+            <a class="nav-link" th:href="@{/admin/modules/customers}"><i class="bi bi-people me-2"></i>Customers</a>
+            <a class="nav-link" th:href="@{/admin/modules/payments}"><i class="bi bi-credit-card me-2"></i>Payments</a>
+            <a class="nav-link" th:href="@{/admin/modules/auctions}"><i class="bi bi-hammer me-2"></i>Auctions</a>
+            <a class="nav-link" th:href="@{/admin/modules/winners}"><i class="bi bi-trophy me-2"></i>Auction winners</a>
+            <a class="nav-link" th:href="@{/admin/modules/rest-api}"><i class="bi bi-braces me-2"></i>REST API</a>
+        </nav>
+        <div class="mt-auto pt-3 border-top d-flex align-items-center justify-content-between gap-2">
+            <a th:href="@{/account}" class="d-flex align-items-center gap-2 text-decoration-none text-dark overflow-hidden" style="min-width: 0;">
+                <img th:if="${user.profileImageUrl != null}" th:src="${user.profileImageUrl}" alt="Avatar"
+                     class="rounded-circle object-fit-cover flex-shrink-0 border" style="width: 32px; height: 32px;">
+                <span th:if="${user.profileImageUrl == null}" class="rounded-circle bg-success bg-opacity-10 text-success d-inline-flex align-items-center justify-content-center flex-shrink-0" style="width: 32px; height: 32px;">
+                    <i class="bi bi-person-fill"></i>
+                </span>
+                <span class="small fw-semibold text-truncate" th:text="${user.fullName != null ? user.fullName : user.username}">Administrator</span>
+            </a>
+            <a class="btn btn-sm btn-outline-danger flex-shrink-0" th:href="@{/logout}" title="Sign out"><i class="bi bi-box-arrow-right"></i></a>
+        </div>
+    </aside>
+
+    <main class="main">
+        <!-- Header -->
+        <header class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 pb-3 border-bottom">
+            <h1 class="h3 fw-bold mb-0">ML.NET Sales Forecast</h1>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <div data-admin-lang-switcher></div>
+                <button id="btnExportCsv" type="button" class="btn btn-outline-secondary rounded-pill btn-sm px-3">
+                    <i class="bi bi-download me-1"></i>Export CSV
+                </button>
+                <button id="btnPredictNow" type="button" class="btn btn-success rounded-pill btn-sm px-3 fw-semibold">
+                    <i class="bi bi-stars me-1"></i>Run ML.NET
+                </button>
+            </div>
+        </header>
+
+        <div id="forecastAlert" class="alert d-none" role="alert"></div>
+
+        <!-- Filter Bar -->
+        <section class="fino-card p-3 mb-4">
+            <form id="forecastFilterForm" class="row g-2 align-items-end">
+                <div class="col-lg-2 col-md-4 col-sm-6">
+                    <label class="form-label small fw-semibold mb-1" for="filterCategory">Category</label>
+                    <select id="filterCategory" class="form-select form-select-sm">
+                        <option value="">All Categories</option>
+                    </select>
+                </div>
+                <div class="col-lg-3 col-md-4 col-sm-6">
+                    <label class="form-label small fw-semibold mb-1" for="filterProduct">Product</label>
+                    <select id="filterProduct" class="form-select form-select-sm">
+                        <option value="">All Products</option>
+                    </select>
+                </div>
+                <div class="col-lg-1 col-md-4 col-sm-4">
+                    <label class="form-label small fw-semibold mb-1" for="filterYear">Year</label>
+                    <select id="filterYear" class="form-select form-select-sm">
+                        <option value="">All</option>
+                    </select>
+                </div>
+                <div class="col-lg-2 col-md-4 col-sm-4">
+                    <label class="form-label small fw-semibold mb-1" for="filterMonth">Month</label>
+                    <select id="filterMonth" class="form-select form-select-sm">
+                        <option value="">All Months</option>
+                        <option value="1">January</option>
+                        <option value="2">February</option>
+                        <option value="3">March</option>
+                        <option value="4">April</option>
+                        <option value="5">May</option>
+                        <option value="6">June</option>
+                        <option value="7">July</option>
+                        <option value="8">August</option>
+                        <option value="9">September</option>
+                        <option value="10">October</option>
+                        <option value="11">November</option>
+                        <option value="12">December</option>
+                    </select>
+                </div>
+                <div class="col-lg-2 col-md-4 col-sm-4">
+                    <label class="form-label small fw-semibold mb-1" for="filterHorizon">Forecast Horizon</label>
+                    <select id="filterHorizon" class="form-select form-select-sm">
+                        <option value="1">Next Month</option>
+                        <option value="12" selected>Next Year</option>
+                    </select>
+                </div>
+                <div class="col-lg-2 col-md-4 col-sm-12 d-flex gap-2">
+                    <button type="submit" class="btn btn-sm btn-success fw-semibold flex-grow-1">Apply</button>
+                    <button type="button" id="btnResetFilters" class="btn btn-sm btn-outline-secondary">Reset</button>
+                </div>
+            </form>
+        </section>
+
+        <!-- 4 Concise KPI Cards -->
+        <section class="row g-3 mb-4">
+            <div class="col-xl-3 col-md-6">
+                <div class="fino-card kpi-card">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <span class="small fw-semibold text-secondary">Next Month Forecast</span>
+                        <span class="kpi-icon badge-soft-green"><i class="bi bi-calendar-event"></i></span>
+                    </div>
+                    <div class="kpi-value" id="kpiNextMonth">$0.00</div>
+                    <div class="small" id="kpiNextMonthMeta">--</div>
+                </div>
+            </div>
+            <div class="col-xl-3 col-md-6">
+                <div class="fino-card kpi-card">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <span class="small fw-semibold text-secondary">Next Year Forecast (12M)</span>
+                        <span class="kpi-icon badge-soft-indigo"><i class="bi bi-graph-up-arrow"></i></span>
+                    </div>
+                    <div class="kpi-value" id="kpiNextYear">$0.00</div>
+                    <div class="small" id="kpiNextYearMeta">--</div>
+                </div>
+            </div>
+            <div class="col-xl-3 col-md-6">
+                <div class="fino-card kpi-card">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <span class="small fw-semibold text-secondary">Historical Revenue</span>
+                        <span class="kpi-icon badge-soft-amber"><i class="bi bi-cash-stack"></i></span>
+                    </div>
+                    <div class="kpi-value" id="kpiHistRevenue">$0.00</div>
+                    <div class="small text-secondary" id="kpiHistOrders">0 orders · 0 units</div>
+                </div>
+            </div>
+            <div class="col-xl-3 col-md-6">
+                <div class="fino-card kpi-card">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <span class="small fw-semibold text-secondary">Profit / Loss Outlook</span>
+                        <span id="kpiOutlookBadge" class="badge rounded-pill badge-soft-green fw-bold px-2 py-1">Profit</span>
+                    </div>
+                    <div class="kpi-value" id="kpiProfitLossDelta">$0.00</div>
+                    <div class="small text-secondary" id="kpiProfitLossMeta">vs Historical Baseline</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Primary View (a): Actual vs ML.NET Forecast Line Chart (Monthly / Yearly Toggle) -->
+        <section class="fino-card p-3 p-lg-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                <h2 class="h6 fw-bold mb-0">Actual vs. ML.NET Forecast</h2>
+                <div class="btn-group btn-group-sm" role="group" aria-label="Chart granularity">
+                    <button type="button" id="btnViewMonthly" class="btn btn-success fw-semibold">Monthly</button>
+                    <button type="button" id="btnViewYearly" class="btn btn-outline-success fw-semibold">Yearly</button>
+                </div>
+            </div>
+            <div class="chart-box">
+                <canvas id="trendChart"></canvas>
+            </div>
+        </section>
+
+        <!-- Primary View (a2): Cylinder Bar Statistics Chart -->
+        <section class="fino-card p-3 p-lg-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                <h2 class="h6 fw-bold mb-0">Sales &amp; ML.NET Forecast Statistics</h2>
+                <span class="small text-secondary" id="cylinderPeriodLabel">Monthly</span>
+            </div>
+            <div class="chart-box">
+                <canvas id="cylinderChart"></canvas>
+            </div>
+        </section>
+
+        <!-- Primary View (a3): Sales Breakdown Share (Actual vs Forecast) -->
+        <section class="fino-card p-3 p-lg-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                <h2 class="h6 fw-bold mb-0">Sales Breakdown — Actual vs Forecast</h2>
+                <span class="small text-secondary" id="doughnutSubtitle">Same active filters</span>
+            </div>
+            <div class="chart-box d-flex justify-content-center" style="max-width: 440px; margin: 0 auto;">
+                <canvas id="doughnutChart"></canvas>
+            </div>
+        </section>
+
+        <!-- Primary View (b): Compact Forecast Accuracy & Breakdown Table -->
+        <section class="fino-card p-3 p-lg-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                <h2 class="h6 fw-bold mb-0">Actual vs. Forecast Breakdown</h2>
+                <span class="small text-secondary" id="breakdownPeriodLabel">Monthly</span>
+            </div>
+            <div class="table-responsive" style="max-height: 360px; overflow-y: auto;">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="sticky-top">
+                    <tr>
+                        <th>Period</th>
+                        <th>Type</th>
+                        <th class="text-end">Historical Actual / Baseline</th>
+                        <th class="text-end">ML.NET Forecast</th>
+                        <th class="text-end">Variance (Actual - Forecast)</th>
+                        <th class="text-end">vs. Forecast</th>
+                    </tr>
+                    </thead>
+                    <tbody id="breakdownTableBody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Collapsed Model Details Accordion -->
+        <section class="accordion fino-card overflow-hidden" id="modelDetailsAccordion">
+            <div class="accordion-item border-0">
+                <h2 class="accordion-header" id="modelDetailsHeading">
+                    <button class="accordion-button collapsed fw-semibold py-3 px-4" type="button"
+                            data-bs-toggle="collapse" data-bs-target="#modelDetailsCollapse"
+                            aria-expanded="false" aria-controls="modelDetailsCollapse">
+                        <i class="bi bi-cpu me-2 text-success"></i>Model Details
+                    </button>
+                </h2>
+                <div id="modelDetailsCollapse" class="accordion-collapse collapse"
+                     aria-labelledby="modelDetailsHeading" data-bs-parent="#modelDetailsAccordion">
+                    <div class="accordion-body border-top bg-light bg-opacity-50">
+                        <div class="row g-3 small">
+                            <div class="col-md-3 col-6">
+                                <div class="text-secondary">Engine / Algorithm</div>
+                                <div class="fw-bold" id="detailAlgorithm">--</div>
+                            </div>
+                            <div class="col-md-3 col-6">
+                                <div class="text-secondary">MAE / RMSE</div>
+                                <div class="fw-bold" id="detailMaeRmse">--</div>
+                            </div>
+                            <div class="col-md-3 col-6">
+                                <div class="text-secondary">R² / MAPE</div>
+                                <div class="fw-bold" id="detailR2Mape">--</div>
+                            </div>
+                            <div class="col-md-3 col-6">
+                                <div class="text-secondary">95% CI (Next Month)</div>
+                                <div class="fw-bold" id="detailNextMonthCi">--</div>
+                            </div>
+                            <div class="col-md-3 col-6">
+                                <div class="text-secondary">95% CI (Next Year)</div>
+                                <div class="fw-bold" id="detailNextYearCi">--</div>
+                            </div>
+                            <div class="col-md-3 col-6">
+                                <div class="text-secondary">Training Window</div>
+                                <div class="fw-bold" id="detailTrainingMonths">--</div>
+                            </div>
+                            <div class="col-md-3 col-6">
+                                <div class="text-secondary">Last Run</div>
+                                <div class="fw-bold" id="detailLastRun">--</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/js/admin-i18n.js}"></script>
+<script th:inline="none">
+(function () {
+    const i18n = window.AdminI18n || {
+        isKhmer: () => false,
+        translateString: s => s,
+        translateCategory: s => s,
+        apply: () => {},
+        onChange: () => {}
+    };
+    const t = (s) => i18n.translateString(s);
+    const tCat = (s) => i18n.translateCategory(s);
+    let latestReport = null;
+    let allProductOptions = [];
+    let trendChart = null;
+    let cylinderChart = null;
+    let doughnutChart = null;
+    let chartMode = 'monthly';
+
+    const els = {
+        alert: document.getElementById('forecastAlert'),
+        filterForm: document.getElementById('forecastFilterForm'),
+        category: document.getElementById('filterCategory'),
+        product: document.getElementById('filterProduct'),
+        year: document.getElementById('filterYear'),
+        month: document.getElementById('filterMonth'),
+        horizon: document.getElementById('filterHorizon'),
+        btnReset: document.getElementById('btnResetFilters'),
+        btnPredict: document.getElementById('btnPredictNow'),
+        btnExport: document.getElementById('btnExportCsv'),
+        btnViewMonthly: document.getElementById('btnViewMonthly'),
+        btnViewYearly: document.getElementById('btnViewYearly')
+    };
+
+    const fmtMoney = (v) => '$' + Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const fmtSignedMoney = (v) => {
+        const num = Number(v || 0);
+        const prefix = num > 0 ? '+$' : (num < 0 ? '-$' : '$');
+        return prefix + Math.abs(num).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    };
+
+    function showAlert(msg, isError) {
+        if (!msg) {
+            els.alert.classList.add('d-none');
+            return;
+        }
+        els.alert.className = 'alert ' + (isError ? 'alert-danger' : 'alert-success');
+        els.alert.textContent = msg;
+        els.alert.classList.remove('d-none');
+    }
+
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text == null ? '' : String(text);
+        return div.innerHTML;
+    }
+
+    function populateFilterOptions(avail, currentFilters) {
+        if (els.category.options.length <= 1 && Array.isArray(avail.categories)) {
+            avail.categories.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c;
+                opt.textContent = c;
+                els.category.appendChild(opt);
+            });
+        }
+        if (els.year.options.length <= 1 && Array.isArray(avail.years)) {
+            avail.years.forEach(y => {
+                const opt = document.createElement('option');
+                opt.value = String(y);
+                opt.textContent = String(y);
+                els.year.appendChild(opt);
+            });
+        }
+        if (Array.isArray(avail.products)) {
+            allProductOptions = avail.products;
+            refreshProductDropdown(currentFilters ? currentFilters.productId : null);
+        }
+    }
+
+    function refreshProductDropdown(selectedProductId) {
+        const selectedCat = (els.category.value || '').trim().toLowerCase();
+        const prev = selectedProductId != null ? String(selectedProductId) : els.product.value;
+        els.product.innerHTML = `<option value="">${escapeHtml(t('All Products'))}</option>`;
+        allProductOptions
+            .filter(p => !selectedCat || (p.category || '').toLowerCase() === selectedCat)
+            .forEach(p => {
+                const opt = document.createElement('option');
+                opt.value = String(p.id);
+                opt.textContent = `${p.name} (${tCat(p.category)})`;
+                els.product.appendChild(opt);
+            });
+        if (prev && Array.from(els.product.options).some(o => o.value === prev)) {
+            els.product.value = prev;
+        }
+    }
+
+    function readFilterPayload() {
+        return {
+            category: els.category.value || null,
+            productId: els.product.value ? Number(els.product.value) : null,
+            year: els.year.value ? Number(els.year.value) : null,
+            month: els.month.value ? Number(els.month.value) : null,
+            status: 'ALL_ACTIVE',
+            horizonMonths: Number(els.horizon.value || 12),
+            confidenceLevel: 0.95
+        };
+    }
+
+    function growthBadge(pct, suffix) {
+        const val = Number(pct || 0);
+        const cls = val >= 0 ? 'badge-soft-green' : 'badge-soft-red';
+        const sign = val >= 0 ? '+' : '';
+        return `<span class="badge rounded-pill ${cls}">${sign}${val.toFixed(1)}%</span> ${escapeHtml(suffix || '')}`;
+    }
+
+    function computeBaselineMonthlyAvg(report) {
+        const ml = report.mlForecast || {};
+        const points = ml.monthlyPoints || [];
+        const actualPoints = points.filter(p => !p.isForecast && p.actualRevenue != null);
+        if (actualPoints.length > 0) {
+            const total = actualPoints.reduce((acc, p) => acc + Number(p.actualRevenue || 0), 0);
+            return total / actualPoints.length;
+        }
+        const sum = report.summary || {};
+        const months = Math.max(1, Number((ml.metrics && ml.metrics.trainingMonths) || 1));
+        return Number(sum.historicalRevenue || 0) / months;
+    }
+
+    function renderReport(report) {
+        latestReport = report;
+        const ml = report.mlForecast || {};
+        const sum = report.summary || {};
+        const nm = ml.nextMonth || {};
+        const ny = ml.nextYear || {};
+        const metrics = ml.metrics || {};
+
+        populateFilterOptions(report.availableFilters || {}, report.appliedFilters);
+
+        // 4 KPI Cards
+        document.getElementById('kpiNextMonth').textContent = fmtMoney(nm.predictedRevenue);
+        document.getElementById('kpiNextMonthMeta').innerHTML =
+            `${escapeHtml(nm.month || '--')} · ${growthBadge(nm.momGrowthPercent, 'MoM')}`;
+
+        document.getElementById('kpiNextYear').textContent = fmtMoney(ny.predictedRevenue);
+        document.getElementById('kpiNextYearMeta').innerHTML =
+            `${escapeHtml(ny.periodLabel || '--')} · ${growthBadge(ny.yoyGrowthPercent, 'YoY')}`;
+
+        document.getElementById('kpiHistRevenue').textContent = fmtMoney(sum.historicalRevenue);
+        document.getElementById('kpiHistOrders').textContent =
+            `${Number(sum.historicalOrders || 0).toLocaleString()} orders · ${Number(sum.historicalUnits || 0).toLocaleString()} units`;
+
+        // Profit / Loss Outlook based on selected horizon vs historical run-rate
+        const horizon = Number(els.horizon.value || 12);
+        const avgMonthly = computeBaselineMonthlyAvg(report);
+        const baseline = horizon === 1 ? avgMonthly : avgMonthly * 12;
+        const targetForecast = horizon === 1 ? Number(nm.predictedRevenue || 0) : Number(ny.predictedRevenue || 0);
+        const delta = targetForecast - baseline;
+        const pct = baseline > 0 ? (delta / baseline) * 100 : 0;
+        const isProfit = delta >= 0;
+
+        const badgeEl = document.getElementById('kpiOutlookBadge');
+        badgeEl.textContent = t(isProfit ? 'Profit' : 'Loss');
+        badgeEl.className = 'badge rounded-pill fw-bold px-2 py-1 ' + (isProfit ? 'badge-soft-green' : 'badge-soft-red');
+
+        const deltaEl = document.getElementById('kpiProfitLossDelta');
+        deltaEl.textContent = fmtSignedMoney(delta);
+        deltaEl.className = 'kpi-value ' + (isProfit ? 'text-success' : 'text-danger');
+
+        const horizonText = horizon === 1 ? t('Next Month') : t('Next Year');
+        document.getElementById('kpiProfitLossMeta').textContent =
+            `${horizonText}: ${(pct >= 0 ? '+' : '')}${pct.toFixed(1)}% vs ${fmtMoney(baseline)} baseline`;
+
+        // Model Details Accordion
+        document.getElementById('detailAlgorithm').textContent = ml.algorithm || metrics.modelUsed || 'ML.NET SSA + SDCA';
+        document.getElementById('detailMaeRmse').textContent = `${fmtMoney(metrics.mae)} / ${fmtMoney(metrics.rmse)}`;
+        document.getElementById('detailR2Mape').textContent = `${Number(metrics.r2 || 0).toFixed(2)} / ${Number(metrics.mape || 0).toFixed(1)}%`;
+        document.getElementById('detailNextMonthCi').textContent = `${fmtMoney(nm.lowerBound)} – ${fmtMoney(nm.upperBound)}`;
+        document.getElementById('detailNextYearCi').textContent = `${fmtMoney(ny.lowerBound)} – ${fmtMoney(ny.upperBound)}`;
+        document.getElementById('detailTrainingMonths').textContent = `${metrics.trainingMonths || 0} months`;
+        document.getElementById('detailLastRun').textContent = ml.executedAt ? new Date(ml.executedAt).toLocaleString() : '--';
+
+        renderChartAndTable(report);
+        i18n.apply();
+    }
+
+    function readXsrfToken() {
+        const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
+        return match ? decodeURIComponent(match[1]) : '';
+    }
+
+    function buildYearlySeries(points) {
+        const byYear = new Map();
+        points.forEach(p => {
+            const year = String(p.month || '').slice(0, 4);
+            if (!year) return;
+            if (!byYear.has(year)) {
+                byYear.set(year, {
+                    label: year,
+                    actual: 0,
+                    hasActual: false,
+                    predicted: 0,
+                    actualPeriodPredicted: 0,
+                    hasForecast: false
+                });
+            }
+            const bucket = byYear.get(year);
+            if (!p.isForecast && p.actualRevenue != null) {
+                bucket.actual += Number(p.actualRevenue || 0);
+                bucket.actualPeriodPredicted += Number(p.predictedRevenue || 0);
+                bucket.hasActual = true;
+            }
+            if (p.predictedRevenue != null) {
+                bucket.predicted += Number(p.predictedRevenue || 0);
+            }
+            if (p.isForecast) {
+                bucket.hasForecast = true;
+            }
+        });
+        return Array.from(byYear.values()).map(b => ({
+            period: b.label,
+            type: b.hasForecast && !b.hasActual ? 'Forecast' : (b.hasForecast ? 'Mixed / Forecast' : 'Historical'),
+            actual: b.hasActual ? b.actual : null,
+            predicted: b.predicted,
+            actualPeriodPredicted: b.hasActual ? b.actualPeriodPredicted : null,
+            isNextMonth: false,
+            isForecast: b.hasForecast
+        }));
+    }
+
+    function createCylinderGradient(context, topColor, midColor, bottomColor) {
+        const chart = context.chart;
+        const chartArea = chart.chartArea;
+        if (!chartArea) {
+            return midColor;
+        }
+        const gradient = chart.ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+        gradient.addColorStop(0, topColor);
+        gradient.addColorStop(0.55, midColor);
+        gradient.addColorStop(1, bottomColor);
+        return gradient;
+    }
+
+    function renderChartAndTable(report) {
+        const ml = report.mlForecast || {};
+        const points = ml.monthlyPoints || [];
+        const avgMonthly = computeBaselineMonthlyAvg(report);
+
+        els.btnViewMonthly.className = 'btn fw-semibold ' + (chartMode === 'monthly' ? 'btn-success' : 'btn-outline-success');
+        els.btnViewYearly.className = 'btn fw-semibold ' + (chartMode === 'yearly' ? 'btn-success' : 'btn-outline-success');
+        const periodText = t(chartMode === 'monthly' ? 'Monthly' : 'Yearly');
+        document.getElementById('cylinderPeriodLabel').textContent = periodText;
+        document.getElementById('breakdownPeriodLabel').textContent = periodText;
+
+        const rows = chartMode === 'yearly'
+            ? buildYearlySeries(points)
+            : points.map(p => ({
+                period: p.month,
+                type: p.isNextMonth ? 'Next Month' : (p.isForecast ? 'Forecast' : 'Historical'),
+                actual: p.isForecast ? null : p.actualRevenue,
+                predicted: p.predictedRevenue,
+                actualPeriodPredicted: p.isForecast ? null : p.predictedRevenue,
+                isNextMonth: p.isNextMonth,
+                isForecast: p.isForecast
+            }));
+
+        const labels = rows.map(r => r.period);
+        const actualSeries = rows.map(r => r.actual);
+        const predictedSeries = rows.map(r => r.predicted);
+        const actualLabel = i18n.isKhmer() ? 'ចំណូលជាក់ស្តែងពីអតីតកាល' : 'Actual Revenue';
+        const forecastLabel = i18n.isKhmer() ? 'ការព្យាករណ៍ ML.NET' : 'ML.NET Forecast';
+
+        if (trendChart) trendChart.destroy();
+        trendChart = new Chart(document.getElementById('trendChart'), {
+            type: 'line',
+            data: {
+                labels,
+                datasets: [
+                    {
+                        label: actualLabel,
+                        data: actualSeries,
+                        borderColor: '#07875d',
+                        backgroundColor: 'rgba(7, 135, 93, 0.10)',
+                        borderWidth: 2.5,
+                        pointRadius: 3.5,
+                        tension: 0.25
+                    },
+                    {
+                        label: forecastLabel,
+                        data: predictedSeries,
+                        borderColor: '#4f46e5',
+                        borderDash: [6, 4],
+                        borderWidth: 2.5,
+                        pointRadius: rows.map(r => r.isNextMonth ? 6 : 3),
+                        pointBackgroundColor: rows.map(r => r.isNextMonth ? '#f59e0b' : '#4f46e5'),
+                        tension: 0.25
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                    legend: { position: 'top' },
+                    tooltip: {
+                        callbacks: {
+                            label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y != null ? fmtMoney(ctx.parsed.y) : '--'}`
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: { callback: v => '$' + Number(v).toLocaleString() }
+                    }
+                }
+            }
+        });
+
+        if (cylinderChart) cylinderChart.destroy();
+        cylinderChart = new Chart(document.getElementById('cylinderChart'), {
+            type: 'bar',
+            data: {
+                labels,
+                datasets: [
+                    {
+                        label: actualLabel,
+                        data: actualSeries,
+                        backgroundColor: ctx => createCylinderGradient(ctx, '#16b37d', '#07875d', '#045c40'),
+                        borderColor: '#067652',
+                        borderWidth: 1,
+                        borderRadius: { topLeft: 999, topRight: 999, bottomLeft: 999, bottomRight: 999 },
+                        borderSkipped: false,
+                        barPercentage: 0.72,
+                        categoryPercentage: 0.72,
+                        maxBarThickness: 28
+                    },
+                    {
+                        label: forecastLabel,
+                        data: predictedSeries,
+                        backgroundColor: ctx => createCylinderGradient(ctx, '#818cf8', '#4f46e5', '#312e81'),
+                        borderColor: '#4338ca',
+                        borderWidth: 1,
+                        borderRadius: { topLeft: 999, topRight: 999, bottomLeft: 999, bottomRight: 999 },
+                        borderSkipped: false,
+                        barPercentage: 0.72,
+                        categoryPercentage: 0.72,
+                        maxBarThickness: 28
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                    legend: { position: 'top' },
+                    tooltip: {
+                        callbacks: {
+                            label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y != null ? fmtMoney(ctx.parsed.y) : '--'}`
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { display: false }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        ticks: { callback: v => '$' + Number(v).toLocaleString() }
+                    }
+                }
+            }
+        });
+
+        const totalActual = actualSeries.reduce((acc, v) => acc + (v != null ? Number(v) : 0), 0);
+        const totalForecast = predictedSeries.reduce((acc, v) => acc + Number(v || 0), 0);
+        const grandTotal = totalActual + totalForecast;
+        const doughnutActualLabel = i18n.isKhmer() ? 'ចំណូលជាក់ស្តែងពីអតីតកាល' : 'Actual Revenue';
+        const doughnutForecastLabel = i18n.isKhmer() ? 'ការព្យាករណ៍ ML.NET' : 'ML.NET Forecast';
+
+        if (doughnutChart) doughnutChart.destroy();
+        doughnutChart = new Chart(document.getElementById('doughnutChart'), {
+            type: 'doughnut',
+            data: {
+                labels: [doughnutActualLabel, doughnutForecastLabel],
+                datasets: [{
+                    data: [totalActual, totalForecast],
+                    backgroundColor: ['#07875d', '#4f46e5'],
+                    borderColor: '#ffffff',
+                    borderWidth: 2,
+                    hoverOffset: 20
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '70%',
+                plugins: {
+                    legend: { position: 'bottom', labels: { font: { size: 12 }, padding: 16 } },
+                    tooltip: {
+                        callbacks: {
+                            label: ctx => {
+                                const val = Number(ctx.parsed || 0);
+                                const pct = grandTotal > 0 ? ((val / grandTotal) * 100).toFixed(1) : 0;
+                                return `${ctx.label}: ${fmtMoney(val)} (${pct}%)`;
+                            }
+                        }
+                    },
+                    title: {
+                        display: true,
+                        text: i18n.isKhmer() ? 'ការបំបែកការលក់ — ជាក់ស្តែង ធៀបនឹងព្យាករណ៍' : 'Sales Breakdown — Actual vs Forecast',
+                        font: { size: 13, weight: '600' },
+                        padding: { top: 8, bottom: 4 }
+                    }
+                }
+            },
+            plugins: [{
+                id: 'doughnutCenter',
+                afterDraw: chart => {
+                    const ctx = chart.ctx;
+                    const ca = chart.chartArea;
+                    if (!ctx || !ca) return;
+                    const cx = (ca.left + ca.right) / 2;
+                    const cy = (ca.top + ca.bottom) / 2;
+                    ctx.save();
+                    ctx.font = 'bold 15px "Plus Jakarta Sans", "Noto Sans Khmer", sans-serif';
+                    ctx.fillStyle = '#0f172a';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(fmtMoney(grandTotal), cx, cy - 6);
+                    ctx.font = '12px "Plus Jakarta Sans", "Noto Sans Khmer", sans-serif';
+                    ctx.fillStyle = '#64748b';
+                    ctx.fillText(i18n.isKhmer() ? 'សរុប' : 'Total', cx, cy + 13);
+                    ctx.restore();
+                }
+            }]
+        });
+
+        const tbody = document.getElementById('breakdownTableBody');
+        tbody.innerHTML = rows.length === 0
+            ? `<tr><td colspan="6" class="text-center text-secondary py-4">${escapeHtml(t('No forecast data'))}</td></tr>`
+            : rows.slice().reverse().map(r => {
+                const hasActual = r.actual != null;
+                const pred = Number(r.predicted || 0);
+                const typeBadge = r.isNextMonth
+                    ? `<span class="badge badge-soft-amber">${escapeHtml(t('Next Month'))}</span>`
+                    : (hasActual
+                        ? `<span class="badge bg-light text-secondary border">${escapeHtml(t(r.type))}</span>`
+                        : `<span class="badge badge-soft-indigo">${escapeHtml(t(r.type))}</span>`);
+                if (hasActual) {
+                    // Historical / completed periods compare real Actual against ML.NET fit on those actual periods (actual - forecast)
+                    const compareForecast = r.actualPeriodPredicted != null ? Number(r.actualPeriodPredicted) : pred;
+                    const variance = Number(r.actual) - compareForecast;
+                    const isFavorable = variance >= 0;
+                    const statusBadge = `<span class="badge rounded-pill ${isFavorable ? 'badge-soft-green' : 'badge-soft-red'}">${escapeHtml(t(isFavorable ? 'Beat Forecast' : 'Missed Forecast'))}</span>`;
+                    return `
+                        <tr class="${r.isNextMonth ? 'table-warning' : ''}">
+                            <td class="fw-semibold">${escapeHtml(r.period)}</td>
+                            <td>${typeBadge}</td>
+                            <td class="text-end">${fmtMoney(r.actual)}</td>
+                            <td class="text-end fw-semibold">${fmtMoney(compareForecast)}</td>
+                            <td class="text-end fw-semibold ${isFavorable ? 'text-success' : 'text-danger'}">${fmtSignedMoney(variance)}</td>
+                            <td class="text-end">${statusBadge}</td>
+                        </tr>
+                    `;
+                }
+                // Future forecast months/years: keep Actual and Variance clean without false over/under badges
+                return `
+                    <tr class="${r.isNextMonth ? 'table-warning' : ''}">
+                        <td class="fw-semibold">${escapeHtml(r.period)}</td>
+                        <td>${typeBadge}</td>
+                        <td class="text-end text-secondary">—</td>
+                        <td class="text-end fw-semibold">${fmtMoney(pred)}</td>
+                        <td class="text-end fw-semibold text-secondary">—</td>
+                        <td class="text-end">
+                            <span class="badge rounded-pill badge-soft-indigo">${escapeHtml(t('Forecast'))}</span>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+    }
+
+    async function runPrediction(usePost) {
+        showAlert('', false);
+        els.btnPredict.disabled = true;
+        els.btnPredict.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Running...';
+        try {
+            const payload = readFilterPayload();
+            let res;
+            if (usePost) {
+                const headers = { 'Content-Type': 'application/json' };
+                const xsrf = readXsrfToken();
+                if (xsrf) headers['X-XSRF-TOKEN'] = xsrf;
+                res = await fetch('/api/admin/ml-forecast/predict', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers,
+                    body: JSON.stringify(payload)
+                });
+            } else {
+                const params = new URLSearchParams();
+                if (payload.category) params.set('category', payload.category);
+                if (payload.productId) params.set('productId', String(payload.productId));
+                if (payload.year) params.set('year', String(payload.year));
+                if (payload.month) params.set('month', String(payload.month));
+                params.set('status', payload.status);
+                params.set('horizonMonths', String(payload.horizonMonths));
+                res = await fetch('/api/admin/ml-forecast?' + params.toString(), { credentials: 'same-origin' });
+            }
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                throw new Error(err.message || ('Prediction failed with HTTP ' + res.status));
+            }
+            const report = await res.json();
+            renderReport(report);
+        } catch (err) {
+            showAlert(err.message, true);
+        } finally {
+            els.btnPredict.disabled = false;
+            els.btnPredict.innerHTML = `<i class="bi bi-stars me-1"></i>${escapeHtml(t('Run ML.NET'))}`;
+            i18n.apply();
+        }
+    }
+
+    els.category.addEventListener('change', function () {
+        refreshProductDropdown(null);
+    });
+
+    els.filterForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        runPrediction(true);
+    });
+
+    els.btnPredict.addEventListener('click', function () {
+        runPrediction(true);
+    });
+
+    els.btnReset.addEventListener('click', function () {
+        els.category.value = '';
+        refreshProductDropdown(null);
+        els.product.value = '';
+        els.year.value = '';
+        els.month.value = '';
+        els.horizon.value = '12';
+        runPrediction(false);
+    });
+
+    els.btnViewMonthly.addEventListener('click', function () {
+        if (chartMode === 'monthly') return;
+        chartMode = 'monthly';
+        if (latestReport) {
+            renderChartAndTable(latestReport);
+            i18n.apply();
+        }
+    });
+
+    els.btnViewYearly.addEventListener('click', function () {
+        if (chartMode === 'yearly') return;
+        chartMode = 'yearly';
+        if (latestReport) {
+            renderChartAndTable(latestReport);
+            i18n.apply();
+        }
+    });
+
+    els.btnExport.addEventListener('click', function () {
+        if (!latestReport || !latestReport.mlForecast) return;
+        const rows = [['Month', 'Type', 'ActualRevenue', 'PredictedRevenue', 'LowerBound', 'UpperBound', 'Units']];
+        (latestReport.mlForecast.monthlyPoints || []).forEach(p => {
+            rows.push([
+                p.month,
+                p.isNextMonth ? 'NEXT_MONTH' : (p.isForecast ? 'FORECAST' : 'HISTORICAL'),
+                p.actualRevenue ?? '',
+                p.predictedRevenue ?? '',
+                p.lowerBound ?? '',
+                p.upperBound ?? '',
+                p.isForecast ? (p.predictedUnits ?? '') : (p.actualUnits ?? '')
+            ]);
+        });
+        const csv = rows.map(r => r.join(',')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = 'shopcart-mlnet-sales-forecast.csv';
+        link.click();
+    });
+
+    i18n.onChange(function () {
+        if (latestReport) {
+            renderReport(latestReport);
+        }
+    });
+
+    runPrediction(false);
+})();
+</script>
+</body>
+</html>

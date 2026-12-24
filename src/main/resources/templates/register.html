@@ -300,66 +300,121 @@
                 <i class="bi bi-exclamation-circle-fill"></i><span th:text="${error}"></span>
             </div>
 
-            <form th:action="@{/register}" method="post">
-                <div class="row g-3">
-                    <div class="col-sm-6">
-                        <label class="form-label" for="registerUsername">Username</label>
-                        <div class="input-group">
-                            <span class="input-group-text"><i class="bi bi-person"></i></span>
-                            <input id="registerUsername" type="text" name="username" class="form-control"
-                                   th:value="${username}" placeholder="Choose a username"
-                                   autocomplete="username" required>
+            <ul class="nav nav-pills nav-fill bg-light p-1 rounded-3 mb-3" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active fw-semibold rounded-3 py-2" data-bs-toggle="pill"
+                            data-bs-target="#regOtpPane" type="button" role="tab">
+                        <i class="bi bi-envelope-check me-1"></i>Email OTP (No Password)
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link fw-semibold rounded-3 py-2 text-dark" data-bs-toggle="pill"
+                            data-bs-target="#regPasswordPane" type="button" role="tab">
+                        <i class="bi bi-key me-1"></i>With Password
+                    </button>
+                </li>
+            </ul>
+
+            <div class="tab-content">
+                <div class="tab-pane fade show active" id="regOtpPane" role="tabpanel">
+                    <form th:action="@{/auth/email/send-otp}" method="post">
+                        <input type="hidden" name="source" value="register">
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <label class="form-label" for="otpRegEmail">Email address</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                                    <input id="otpRegEmail" type="email" name="email" class="form-control"
+                                           th:value="${email}" placeholder="you@example.com" autocomplete="email" required>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label" for="otpRegFullName">Full name <span class="text-secondary fw-normal">(optional)</span></label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-person-vcard"></i></span>
+                                    <input id="otpRegFullName" type="text" name="fullName" class="form-control"
+                                           th:value="${fullName}" placeholder="Your name" autocomplete="name">
+                                </div>
+                            </div>
                         </div>
-                    </div>
-                    <div class="col-sm-6">
-                        <label class="form-label" for="registerFullName">Full name <span class="text-secondary fw-normal">(optional)</span></label>
-                        <div class="input-group">
-                            <span class="input-group-text"><i class="bi bi-person-vcard"></i></span>
-                            <input id="registerFullName" type="text" name="fullName" class="form-control"
-                                   th:value="${fullName}" placeholder="Your name" autocomplete="name">
+                        <div class="form-text mt-2 mb-4">
+                            <i class="bi bi-shield-lock me-1"></i>No password required now — you can set one anytime inside your account.
                         </div>
-                    </div>
-                    <div class="col-12">
-                        <label class="form-label" for="registerEmail">Email address</label>
-                        <div class="input-group">
-                            <span class="input-group-text"><i class="bi bi-envelope"></i></span>
-                            <input id="registerEmail" type="email" name="email" class="form-control"
-                                   th:value="${email}" placeholder="you@example.com"
-                                   autocomplete="email" required>
-                        </div>
-                    </div>
-                    <div class="col-12">
-                        <label class="form-label" for="registerPhone">Phone number <span class="text-secondary fw-normal">(optional)</span></label>
-                        <div class="input-group">
-                            <span class="input-group-text"><i class="bi bi-telephone"></i></span>
-                            <input id="registerPhone" type="tel" name="phoneNumber" class="form-control"
-                                   th:value="${phoneNumber}" placeholder="e.g. 012 345 678"
-                                   autocomplete="tel">
-                        </div>
-                    </div>
-                    <div class="col-sm-6">
-                        <label class="form-label" for="registerPassword">Password</label>
-                        <div class="input-group">
-                            <span class="input-group-text"><i class="bi bi-lock"></i></span>
-                            <input id="registerPassword" type="password" name="password" class="form-control"
-                                   minlength="8" placeholder="At least 8 characters"
-                                   autocomplete="new-password" required>
-                        </div>
-                    </div>
-                    <div class="col-sm-6">
-                        <label class="form-label" for="registerConfirmPassword">Confirm password</label>
-                        <div class="input-group">
-                            <span class="input-group-text"><i class="bi bi-shield-check"></i></span>
-                            <input id="registerConfirmPassword" type="password" name="confirmPassword" class="form-control"
-                                   minlength="8" placeholder="Repeat password" autocomplete="new-password" required>
-                        </div>
-                    </div>
+                        <button type="submit" class="btn btn-auth w-100">
+                            Continue with Email Code <i class="bi bi-arrow-right ms-1"></i>
+                        </button>
+                    </form>
                 </div>
-                <div class="form-text mt-2 mb-4"><i class="bi bi-info-circle me-1"></i>Use at least 8 characters for your password.</div>
-                <button type="submit" class="btn btn-auth w-100">
-                    Create account <i class="bi bi-arrow-right ms-1"></i>
-                </button>
-            </form>
+
+                <div class="tab-pane fade" id="regPasswordPane" role="tabpanel">
+                    <form th:action="@{/register}" method="post">
+                        <div class="row g-3">
+                            <div class="col-sm-6">
+                                <label class="form-label" for="registerUsername">Username</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-person"></i></span>
+                                    <input id="registerUsername" type="text" name="username" class="form-control"
+                                           th:value="${username}" placeholder="Choose a username"
+                                           autocomplete="username" required>
+                                </div>
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="form-label" for="registerFullName">Full name <span class="text-secondary fw-normal">(optional)</span></label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-person-vcard"></i></span>
+                                    <input id="registerFullName" type="text" name="fullName" class="form-control"
+                                           th:value="${fullName}" placeholder="Your name" autocomplete="name">
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label" for="registerEmail">Email address</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                                    <input id="registerEmail" type="email" name="email" class="form-control"
+                                           th:value="${email}" placeholder="you@example.com"
+                                           autocomplete="email" required>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label" for="registerPhone">Phone number <span class="text-secondary fw-normal">(optional)</span></label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-telephone"></i></span>
+                                    <input id="registerPhone" type="tel" name="phoneNumber" class="form-control"
+                                           th:value="${phoneNumber}" placeholder="e.g. 012 345 678"
+                                           autocomplete="tel">
+                                </div>
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="form-label" for="registerPassword">Password</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                                    <input id="registerPassword" type="password" name="password" class="form-control"
+                                           minlength="8" placeholder="At least 8 characters"
+                                           autocomplete="new-password" required>
+                                </div>
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="form-label" for="registerConfirmPassword">Confirm password</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-shield-check"></i></span>
+                                    <input id="registerConfirmPassword" type="password" name="confirmPassword" class="form-control"
+                                           minlength="8" placeholder="Repeat password" autocomplete="new-password" required>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-text mt-2 mb-4"><i class="bi bi-info-circle me-1"></i>Use at least 8 characters for your password.</div>
+                        <button type="submit" class="btn btn-auth w-100">
+                            Create account <i class="bi bi-arrow-right ms-1"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <p class="auth-switch mt-3 mb-0" th:if="${error != null and error.indexOf('Email already exists') >= 0}">
+                Already registered?
+                <a th:href="@{/forgot-password}">Reset password</a> or
+                <a th:href="@{/login}">Sign in</a>
+            </p>
 
             <div class="auth-divider">or</div>
 
@@ -372,11 +427,12 @@
                 </svg>
                 <span>Continue with Google</span>
             </a>
-            <p class="google-note"><i class="bi bi-shield-lock me-1"></i>Instant sign up &amp; login using your Google account + email OTP</p>
+            <p class="google-note"><i class="bi bi-check2-circle me-1"></i>Instant sign up &amp; login using your Google account</p>
 
             <p class="auth-switch">Already have an account? <a th:href="@{/login}">Sign in</a></p>
         </div>
     </section>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

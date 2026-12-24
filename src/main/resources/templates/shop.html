@@ -38,6 +38,38 @@
             text-decoration: underline;
             font-weight: 600;
         }
+        .top-bar-admin-btn {
+            background-color: #ffffff !important;
+            color: var(--brand-green) !important;
+            text-decoration: none !important;
+            font-weight: 700;
+            font-size: 0.78rem;
+            padding: 4px 12px;
+            border-radius: 50px;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            flex-shrink: 0;
+            transition: opacity 0.15s ease;
+        }
+        .top-bar-admin-btn:hover {
+            opacity: 0.92;
+        }
+        .promo-auction-card {
+            border: 1px solid #d1fae5;
+            border-radius: 20px;
+            background: linear-gradient(180deg, #f4fbf7 0%, #ffffff 100%);
+            padding: 16px;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+        .promo-auction-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 28px rgba(0, 61, 41, 0.10);
+        }
         /* Navbar */
         .navbar-main {
             padding: 14px 0;
@@ -216,22 +248,123 @@
         .topbar-dropdown .dropdown-item {
             cursor: pointer;
         }
-        /* Hero Banner */
+        /* Hero Banner Slideshow */
         .hero-banner {
-            background-color: var(--banner-bg);
+            background: linear-gradient(135deg, #fcf0e4 0%, #f8f3ec 100%);
             border-radius: 24px;
             overflow: hidden;
             position: relative;
             margin: 24px 0 36px 0;
-            padding: 48px 56px;
+            padding: 0;
+        }
+        .hero-slide-inner {
+            padding: 40px 72px 46px;
+            min-height: 340px;
+            display: flex;
+            align-items: center;
         }
         .hero-title {
-            font-size: 3rem;
+            font-size: clamp(1.85rem, 3.2vw, 2.65rem);
             font-weight: 800;
             line-height: 1.15;
             color: var(--brand-green);
-            margin-bottom: 24px;
+            margin-bottom: 12px;
+            max-width: 560px;
+        }
+        .hero-slide-desc {
+            color: #475156;
+            font-size: 0.96rem;
             max-width: 520px;
+            margin-bottom: 16px;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .hero-slide-media {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .hero-slide-img-card {
+            background: #ffffff;
+            border: 1px solid rgba(0, 61, 41, 0.08);
+            border-radius: 20px;
+            padding: 18px;
+            width: 100%;
+            max-width: 340px;
+            height: 255px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 12px 30px rgba(0, 61, 41, 0.08);
+            transition: transform 0.25s ease;
+        }
+        .hero-slide-img-card:hover {
+            transform: scale(1.02);
+        }
+        .hero-slide-img-card img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+        .hero-carousel-nav {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 5;
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            border: 1px solid rgba(0, 61, 41, 0.16);
+            background: rgba(255, 255, 255, 0.94);
+            color: var(--brand-green);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.10);
+            transition: all 0.2s ease;
+        }
+        .hero-carousel-nav:hover {
+            background: var(--brand-green);
+            color: #ffffff;
+            border-color: var(--brand-green);
+        }
+        .hero-carousel-nav.prev { left: 16px; }
+        .hero-carousel-nav.next { right: 16px; }
+        .hero-carousel-indicators {
+            margin-bottom: 12px;
+            gap: 6px;
+        }
+        .hero-carousel-indicators [data-bs-target] {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            border: 0;
+            background-color: rgba(0, 61, 41, 0.28);
+            margin: 0;
+            transition: width 0.2s ease, background-color 0.2s ease;
+        }
+        .hero-carousel-indicators .active {
+            width: 26px;
+            border-radius: 10px;
+            background-color: var(--brand-green);
+        }
+        @media (max-width: 767.98px) {
+            .hero-slide-inner {
+                padding: 28px 54px 40px;
+                min-height: 280px;
+            }
+            .hero-slide-img-card {
+                height: 185px;
+                margin-top: 16px;
+            }
+            .hero-carousel-nav {
+                width: 36px;
+                height: 36px;
+            }
+            .hero-carousel-nav.prev { left: 10px; }
+            .hero-carousel-nav.next { right: 10px; }
         }
         .btn-brand {
             background-color: var(--brand-green);
@@ -249,21 +382,6 @@
             color: #ffffff;
             transform: translateY(-2px);
             box-shadow: 0 8px 20px rgba(0, 61, 41, 0.2);
-        }
-        .hero-img-wrap {
-            position: absolute;
-            right: 0;
-            bottom: 0;
-            top: 0;
-            width: 48%;
-            display: flex;
-            align-items: center;
-            justify-content: flex-end;
-        }
-        .hero-img-wrap img {
-            max-height: 100%;
-            object-fit: cover;
-            border-radius: 0 24px 24px 0;
         }
         /* Filter Pills */
         .filter-pill {
@@ -891,6 +1009,52 @@
         }
         .auth-view-shell .auth-switch { margin: 22px 0 0; color: var(--auth-muted); font-size: 0.86rem; text-align: center; }
         .auth-view-shell .auth-switch a { color: var(--auth-brand); font-weight: 800; text-decoration: none; }
+        .auth-view-shell .auth-divider {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 18px 0 14px;
+            color: var(--auth-muted);
+            font-size: 0.78rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+        .auth-view-shell .auth-divider::before,
+        .auth-view-shell .auth-divider::after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background: #e2e9e5;
+        }
+        .auth-view-shell .btn-google {
+            min-height: 46px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+            border: 1px solid #dce5e0;
+            border-radius: 12px;
+            background: #fff;
+            color: var(--auth-ink);
+            font-size: 0.9rem;
+            font-weight: 700;
+            text-decoration: none;
+            transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+        }
+        .auth-view-shell .btn-google:hover {
+            transform: translateY(-1px);
+            border-color: #b7d8c8;
+            box-shadow: 0 8px 18px rgba(14, 63, 45, 0.08);
+            color: var(--auth-ink);
+        }
+        .auth-view-shell .google-note {
+            margin: 8px 0 0;
+            color: var(--auth-muted);
+            font-size: 0.76rem;
+            text-align: center;
+        }
         .portal-view-shell .portal-card {
             background: #ffffff;
             border: 1px solid #e7ece9;
@@ -911,18 +1075,18 @@
 
 <!-- 1. Top Announcement Bar -->
 <div class="top-bar">
-    <div class="container d-flex justify-content-between align-items-center">
-        <div class="d-flex align-items-center gap-2">
+    <div class="container d-flex justify-content-between align-items-center gap-2 flex-nowrap">
+        <div class="d-none d-sm-flex align-items-center gap-2 text-nowrap flex-shrink-0">
             <i class="bi bi-telephone"></i>
             <span>+001234567890</span>
         </div>
-        <div>
+        <div class="text-truncate text-center">
             <span>Get 50% Off On Selected Items | </span>
-            <a th:href="@{/shop?offer=50}" class="filter-link">Shop Now</a>
+            <a th:href="@{/shop?offer=50}" class="filter-link text-nowrap">Shop Now</a>
         </div>
-        <div id="topBarRight" class="d-flex align-items-center gap-3">
-            <div class="dropdown topbar-dropdown">
-                <button id="languageToggle" class="btn dropdown-toggle d-inline-flex align-items-center gap-1 border-0 shadow-none"
+        <div id="topBarRight" class="d-flex align-items-center gap-2 gap-md-3 flex-nowrap flex-shrink-0">
+            <div class="dropdown topbar-dropdown flex-shrink-0">
+                <button id="languageToggle" class="btn dropdown-toggle d-inline-flex align-items-center gap-1 border-0 shadow-none text-nowrap"
                         type="button" data-bs-toggle="dropdown" aria-expanded="false">
                     Eng
                 </button>
@@ -931,22 +1095,8 @@
                     <li><button class="dropdown-item topbar-option" type="button" data-language="Khmer" data-language-code="Khmer">Khmer</button></li>
                 </ul>
             </div>
-            <div class="dropdown topbar-dropdown">
-                <button id="locationToggle" class="btn dropdown-toggle d-inline-flex align-items-center gap-1 border-0 shadow-none"
-                        type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                    Location
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end">
-                    <li><button class="dropdown-item topbar-option" type="button" data-location="Cambodia">Cambodia</button></li>
-                    <li><button class="dropdown-item topbar-option" type="button" data-location="United States">United States</button></li>
-                    <li><button class="dropdown-item topbar-option" type="button" data-location="Singapore">Singapore</button></li>
-                </ul>
-            </div>
-            <a th:if="${isAdmin}" th:href="@{/dashboard}" class="badge bg-light text-dark px-2 py-1 text-decoration-none rounded-pill">
-                <i class="bi bi-grid-fill text-success me-1"></i>Finotive Admin
-            </a>
-            <a th:if="${isAdmin}" th:href="@{/admin/modules}" class="badge bg-light text-dark px-2 py-1 text-decoration-none rounded-pill">
-                <i class="bi bi-boxes text-success me-1"></i>Modules
+            <a th:if="${isAdmin}" th:href="@{/dashboard}" class="top-bar-admin-btn">
+                <i class="bi bi-grid-fill text-success"></i><span>Admin</span>
             </a>
         </div>
     </div>
@@ -982,7 +1132,6 @@
                 <li class="nav-item"><a class="nav-link filter-link" th:href="@{/shop(type='Wireless')}">Deals</a></li>
                 <li class="nav-item"><a class="nav-link filter-link" th:href="@{/shop(type='Over-Ear')}">What's New</a></li>
                 <li class="nav-item"><a class="nav-link" th:href="@{/auctions}"><i class="bi bi-hammer me-1"></i>Auctions</a></li>
-                <li class="nav-item"><a class="nav-link" th:href="@{/checkout}">Delivery</a></li>
             </ul>
 
             <!-- Right Controls: Search + User Actions -->
@@ -1029,11 +1178,6 @@
                                         <div class="text-muted" style="font-size: 0.72rem;" th:text="${isAdmin ? 'Administrator' : 'Member'}">Member</div>
                                     </div>
                                 </div>
-                            </li>
-                            <li th:if="${isAdmin}">
-                                <a class="dropdown-item py-2" th:href="@{/dashboard}">
-                                    <i class="bi bi-speedometer2 text-success me-2"></i>Finotive Admin
-                                </a>
                             </li>
                             <li th:if="${isAdmin}">
                                 <a class="dropdown-item py-2" th:href="@{/admin/modules}">
@@ -1087,15 +1231,105 @@
 <main id="shop-page-content">
 <div class="container my-4">
 
-    <!-- 3. Hero Promo Banner (Matching Image 2) -->
+    <!-- 3. Hero Category Best-Seller Slideshow Banner -->
     <div class="hero-banner shadow-sm">
-        <div class="row align-items-center">
-            <div class="col-lg-7">
-                <h1 class="hero-title">Grab Upto 50% Off On Selected Headphone</h1>
-                <a th:href="@{/shop(category='Headphone')}" class="btn-brand filter-link">Buy Now</a>
+        <div th:if="${heroSlides != null and !#lists.isEmpty(heroSlides)}"
+             id="heroCategoryCarousel" class="carousel slide" data-bs-ride="carousel" data-bs-interval="5000">
+            <div class="carousel-indicators hero-carousel-indicators" th:if="${#lists.size(heroSlides) > 1}">
+                <button th:each="slide, iter : ${heroSlides}"
+                        type="button"
+                        data-bs-target="#heroCategoryCarousel"
+                        th:attr="data-bs-slide-to=${iter.index},aria-label=${slide.categoryName}"
+                        th:classappend="${iter.first} ? ' active'"
+                        th:aria-current="${iter.first} ? 'true' : null"></button>
             </div>
-            <div class="col-lg-5 hero-img-wrap d-none d-lg-flex">
-                <img src="https://images.unsplash.com/photo-1546435770-a3e426bf472b?w=800&auto=format&fit=crop&q=80" alt="Headphone Promotion">
+
+            <div class="carousel-inner">
+                <div th:each="slide, iter : ${heroSlides}"
+                     class="carousel-item"
+                     th:classappend="${iter.first} ? ' active'">
+                    <div class="hero-slide-inner">
+                        <div class="row align-items-center w-100 g-3">
+                            <div class="col-lg-7">
+                                <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                                    <span class="badge bg-success text-white rounded-pill px-3 py-1 fw-semibold">
+                                        <i class="bi me-1" th:classappend="${slide.categoryIcon}"></i>
+                                        <span th:text="${slide.categoryName}">Category</span>
+                                    </span>
+                                    <span class="badge bg-white text-success border border-success border-opacity-25 rounded-pill px-3 py-1 fw-semibold">
+                                        Best Seller
+                                    </span>
+                                    <span class="badge bg-warning text-dark rounded-pill px-2 py-1 fw-semibold"
+                                          th:if="${slide.soldUnits > 0}"
+                                          th:text="${slide.soldUnits + ' sold'}">0 sold</span>
+                                    <span class="small text-muted fw-semibold ms-1"
+                                          th:text="${(iter.index + 1) + ' / ' + #lists.size(heroSlides)}">1 / 6</span>
+                                </div>
+                                <h1 class="hero-title" th:text="${slide.productName}">Best Selling Product</h1>
+                                <p class="hero-slide-desc" th:text="${slide.productDescription}">Top selling item in category</p>
+                                <div class="d-flex flex-wrap align-items-baseline gap-2 mb-3">
+                                    <span class="fs-4 fw-bold text-success"
+                                          th:text="${'$' + #numbers.formatDecimal(slide.price, 1, 'COMMA', 2, 'POINT')}">$99.00</span>
+                                    <span class="text-muted text-decoration-line-through small"
+                                          th:if="${slide.originalPrice != null and slide.originalPrice > slide.price}"
+                                          th:text="${'$' + #numbers.formatDecimal(slide.originalPrice, 1, 'COMMA', 2, 'POINT')}">$149.00</span>
+                                    <span class="small fw-semibold text-warning-emphasis ms-2"
+                                          th:if="${slide.reviewsCount != null and slide.reviewsCount > 0}"
+                                          th:text="${#numbers.formatDecimal(slide.rating, 1, 1) + ' ★ (' + slide.reviewsCount + ')'}">4.9 ★</span>
+                                </div>
+                                <div class="d-flex flex-wrap align-items-center gap-2">
+                                    <a th:href="@{'/shop/product/' + ${slide.productId}}" class="btn-brand">Buy Now</a>
+                                    <a th:href="@{/shop(category=${slide.categoryName})}" class="btn btn-outline-success rounded-pill px-3 py-2 fw-semibold filter-link">
+                                        <span th:text="${slide.categoryName}">Category</span>
+                                    </a>
+                                    <a th:if="${activeAuctions != null and !#lists.isEmpty(activeAuctions)}" th:href="@{/auctions}" class="btn btn-outline-dark rounded-pill px-3 py-2 fw-semibold">
+                                        <i class="bi bi-hammer me-1"></i>Live Auctions (<span th:text="${#lists.size(activeAuctions)}">0</span>)
+                                    </a>
+                                </div>
+                            </div>
+                            <div class="col-lg-5 hero-slide-media">
+                                <a th:href="@{'/shop/product/' + ${slide.productId}}" class="hero-slide-img-card text-decoration-none">
+                                    <img th:if="${slide.productImageUrl != null and !#strings.isEmpty(slide.productImageUrl)}"
+                                         th:src="${slide.productImageUrl}" th:alt="${slide.productName}">
+                                    <i th:if="${slide.productImageUrl == null or #strings.isEmpty(slide.productImageUrl)}"
+                                       class="bi bi-box-seam fs-1 text-muted"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <button th:if="${#lists.size(heroSlides) > 1}"
+                    class="hero-carousel-nav prev" type="button"
+                    data-bs-target="#heroCategoryCarousel" data-bs-slide="prev"
+                    aria-label="Previous" title="Previous">
+                <i class="bi bi-chevron-left fs-5"></i>
+            </button>
+            <button th:if="${#lists.size(heroSlides) > 1}"
+                    class="hero-carousel-nav next" type="button"
+                    data-bs-target="#heroCategoryCarousel" data-bs-slide="next"
+                    aria-label="Next" title="Next">
+                <i class="bi bi-chevron-right fs-5"></i>
+            </button>
+        </div>
+
+        <div class="hero-slide-inner" th:if="${heroSlides == null or #lists.isEmpty(heroSlides)}">
+            <div class="row align-items-center w-100">
+                <div class="col-lg-7">
+                    <h1 class="hero-title">Grab Upto 50% Off On Selected Headphone</h1>
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <a th:href="@{/shop?offer=50}" class="btn-brand filter-link">Buy Now</a>
+                        <a th:if="${activeAuctions != null and !#lists.isEmpty(activeAuctions)}" th:href="@{/auctions}" class="btn btn-outline-success rounded-pill px-4 py-2 fw-semibold">
+                            <i class="bi bi-hammer me-1"></i>Live Auctions (<span th:text="${#lists.size(activeAuctions)}">0</span>)
+                        </a>
+                    </div>
+                </div>
+                <div class="col-lg-5 hero-slide-media d-none d-lg-flex">
+                    <div class="hero-slide-img-card">
+                        <img src="https://images.unsplash.com/photo-1546435770-a3e426bf472b?w=800&auto=format&fit=crop&q=80" alt="Headphone Promotion">
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -1218,9 +1452,57 @@
 
     <!-- 5 & 6. Product Catalog Section (Wrapped for seamless AJAX updates) -->
     <div id="product-catalog-section" th:fragment="productCatalogSection">
+        <!-- Featured 50% Off Best Sellers & Live Auctions Showcase -->
+        <div class="mb-5" th:if="${(isDefaultHomepage == true or isFiftyOffer == true) and activeAuctions != null and !#lists.isEmpty(activeAuctions)}">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill px-3 py-1">
+                        <i class="bi bi-broadcast me-1"></i>Live Auctions
+                    </span>
+                    <h4 class="fw-bold mb-0">Active Auctions — Bid Now</h4>
+                </div>
+                <a th:href="@{/auctions}" class="btn btn-sm btn-outline-success rounded-pill px-3 fw-semibold">
+                    View All Auctions <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+            </div>
+            <div class="row g-4">
+                <div class="col-12 col-sm-6 col-lg-3" th:each="auction : ${activeAuctions}">
+                    <div class="promo-auction-card">
+                        <a th:href="@{/auctions/{id}(id=${auction.id})}" class="product-img-box text-decoration-none bg-white border">
+                            <span class="position-absolute top-0 start-0 m-2 badge text-bg-success rounded-pill px-2 py-1" style="font-size: 0.72rem;">
+                                <i class="bi bi-hammer me-1"></i>Live Auction
+                            </span>
+                            <span class="position-absolute top-0 end-0 m-2 badge text-bg-light border rounded-pill" style="font-size: 0.72rem;"
+                                  th:text="${auction.bidCount + ' bids'}">0 bids</span>
+                            <img th:if="${auction.productImage != null}" th:src="${auction.productImage}" th:alt="${auction.productName}">
+                            <i th:if="${auction.productImage == null}" class="bi bi-box-seam fs-1 text-muted"></i>
+                        </a>
+                        <div class="pt-3 flex-grow-1 d-flex flex-column">
+                            <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                                <a th:href="@{/auctions/{id}(id=${auction.id})}" class="text-decoration-none text-dark flex-grow-1" style="min-width:0;">
+                                    <h6 class="fw-bold mb-0 text-truncate" th:text="${auction.productName}">Auction Item</h6>
+                                </a>
+                                <div class="product-price text-success flex-shrink-0">
+                                    <span>$</span><span th:text="${#numbers.formatDecimal(auction.currentPrice, 1, 'COMMA', 2, 'POINT')}">0.00</span>
+                                </div>
+                            </div>
+                            <div class="small text-muted mb-2" th:text="${auction.productCategory}">Audio</div>
+                            <div class="small text-success fw-semibold mb-3 auction-countdown"
+                                 th:attr="data-target-iso=${#temporals.format(auction.endsAt, 'yyyy-MM-dd''T''HH:mm:ss')},data-remaining-seconds=${auction.remainingSeconds},data-countdown-key=${'shop-promo-' + auction.id},data-mode='ends'">
+                                <i class="bi bi-stopwatch me-1"></i><span class="countdown-label">Ending soon...</span>
+                            </div>
+                            <a th:href="@{/auctions/{id}(id=${auction.id})}" class="btn-add-cart text-center text-decoration-none mt-auto">
+                                <i class="bi bi-hammer me-1"></i>Place Bid
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <!-- Headline -->
         <h3 class="fw-bold mb-4"
-            th:text="${selectedCategory != null and !#strings.isEmpty(selectedCategory) ? selectedCategory + ' Products For You!' : 'Products For You!'}">Products For You!</h3>
+            th:text="${isFiftyOffer == true ? '50% Off &amp; Best-Selling Picks' : (selectedType == 'Wireless' ? 'Deals &amp; Best-Selling Picks' : (selectedType == 'Over-Ear' ? 'What''s New &amp; Featured' : (selectedCategory != null and !#strings.isEmpty(selectedCategory) ? selectedCategory + ' Products For You!' : 'Products For You!')))}">Products For You!</h3>
 
         <!-- Product Cards Grid -->
         <div class="row g-4 mb-5" th:if="${!#lists.isEmpty(products)}">
@@ -1332,15 +1614,14 @@
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const languageToggle = document.getElementById('languageToggle');
-    const locationToggle = document.getElementById('locationToggle');
     const savedLanguage = localStorage.getItem('shop-language');
     const originalTextNodes = new WeakMap();
 
     const translations = {
+        'Admin': 'អ្នកគ្រប់គ្រង',
         'Categories': 'ប្រភេទ',
         'Deals': 'ការផ្តល់ជូន',
         "What's New": 'អ្វីថ្មី',
-        'Delivery': 'ការដឹកជញ្ជូន',
         'Search Product...': 'ស្វែងរកផលិតផល...',
         'Cart': 'កន្ត្រក',
         'Grab Upto 50% Off On Selected Headphone': 'ទទួលបានការបញ្ចុះតម្លៃរហូតដល់ 50% លើកាសជ្រើសរើស',
@@ -1352,8 +1633,21 @@ document.addEventListener('DOMContentLoaded', function() {
         'Material': 'សម្ភារៈ',
         'Offer': 'ការផ្តល់ជូន',
         'All Filters': 'តម្រងទាំងអស់',
+        'Furniture': 'គ្រឿងសង្ហារិម',
+        'Headphone': 'កាសស្តាប់',
+        'Shoe': 'ស្បែកជើង',
+        'Bag': 'កាបូប',
+        'Laptop': 'កុំព្យូទ័រយួរដៃ',
+        'Book': 'សៀវភៅ',
         'Sort by': 'តម្រៀបតាម',
         'Products For You!': 'ផលិតផលសម្រាប់អ្នក!',
+        '50% Off & Best-Selling Picks': 'បញ្ចុះតម្លៃ 50% និងផលិតផលលក់ដាច់បំផុត',
+        'Deals & Best-Selling Picks': 'ការផ្តល់ជូន និងផលិតផលលក់ដាច់បំផុត',
+        "What's New & Featured": 'អ្វីថ្មី និងផលិតផលពិសេស',
+        'Live Auctions': 'ការដេញថ្លៃផ្ទាល់',
+        'Live Auction': 'ដេញថ្លៃផ្ទាល់',
+        'Active Auctions — Bid Now': 'ការដេញថ្លៃកំពុងដំណើរការ — ដាក់ថ្លៃឥឡូវ',
+        'View All Auctions': 'មើលការដេញថ្លៃទាំងអស់',
         'Popular Categories': 'ប្រភេទពេញនិយម',
         'All Types': 'ប្រភេទទាំងអស់',
         'Wireless': 'ឥតខ្សែ',
@@ -1385,7 +1679,6 @@ document.addEventListener('DOMContentLoaded', function() {
         'Add to Cart': 'ដាក់ចូលកន្ត្រក',
         'Add to Wishlist': 'ដាក់ចូលបញ្ជីចូលចិត្ត',
         'Finotive Dark Dashboard (Admin)': 'ផ្ទាំងគ្រប់គ្រង Finotive',
-        'Finotive Admin': 'អ្នកគ្រប់គ្រង Finotive',
         'Admin Modules': 'ម៉ូឌុលគ្រប់គ្រង',
         'Modules': 'ម៉ូឌុល',
         'Admin Dashboard': 'ផ្ទាំងគ្រប់គ្រង',
@@ -1395,6 +1688,9 @@ document.addEventListener('DOMContentLoaded', function() {
         'Save Profile': 'រក្សាទុកព័ត៌មាន',
         'Remove Photo': 'លុបរូបភាព',
         'Change Password': 'ប្តូរពាក្យសម្ងាត់',
+        'Set New Password': 'កំណត់ពាក្យសម្ងាត់ថ្មី',
+        'Set Password': 'កំណត់ពាក្យសម្ងាត់',
+        'Update Password': 'ធ្វើបច្ចុប្បន្នភាពពាក្យសម្ងាត់',
         'Checkout': 'ទូទាត់',
         'Auctions': 'ការដេញថ្លៃ',
         'Account': 'គណនី',
@@ -1416,6 +1712,13 @@ document.addEventListener('DOMContentLoaded', function() {
         'View Auction Details': 'មើលព័ត៌មានដេញថ្លៃ',
         'Place Bid': 'ដាក់ដេញថ្លៃ',
         'Bid History': 'ប្រវត្តិការដេញថ្លៃ',
+        'Highest Bidder': 'អ្នកដាក់ថ្លៃខ្ពស់បំផុត',
+        'Highest': 'ខ្ពស់បំផុត',
+        'Current Bid': 'ថ្លៃបច្ចុប្បន្ន',
+        'Starting Price': 'តម្លៃចាប់ផ្តើម',
+        'Total Bids': 'ចំនួនការដាក់ថ្លៃសរុប',
+        'Live': 'ផ្ទាល់',
+        'No bids yet': 'មិនទាន់មានការដាក់ថ្លៃ',
         'Welcome back': 'ស្វាគមន៍ការត្រឡប់មកវិញ',
         'Create your account': 'បង្កើតគណនីរបស់អ្នក',
         'Sign in': 'ចូលគណនី',
@@ -1423,11 +1726,7 @@ document.addEventListener('DOMContentLoaded', function() {
         'Customer Reviews': 'ការវាយតម្លៃរបស់អតិថិជន',
         'Write a Review': 'សរសេរការវាយតម្លៃ',
         'Submit Review': 'ផ្ញើការវាយតម្លៃ',
-        'Item added to Cart!': 'បានដាក់ទំនិញចូលកន្ត្រក!',
-        'Cambodia': 'កម្ពុជា',
-        'United States': 'សហរដ្ឋអាមេរិក',
-        'Singapore': 'សិង្ហបុរី',
-        'Location': 'ទីតាំង'
+        'Item added to Cart!': 'បានដាក់ទំនិញចូលកន្ត្រក!'
     };
 
     function applyLanguage(language) {
@@ -1459,12 +1758,6 @@ document.addEventListener('DOMContentLoaded', function() {
 
         document.body.classList.toggle('khmer-language', isKhmer);
         if (languageToggle) languageToggle.textContent = isKhmer ? 'Khmer' : 'Eng';
-        const selectedLocation = localStorage.getItem('shop-location');
-        if (locationToggle) {
-            locationToggle.textContent = selectedLocation
-                ? (isKhmer ? translations[selectedLocation] || selectedLocation : selectedLocation)
-                : (isKhmer ? translations.Location : 'Location');
-        }
     }
 
     applyLanguage(savedLanguage === 'Khmer' ? 'Khmer' : 'Eng');
@@ -1480,28 +1773,6 @@ document.addEventListener('DOMContentLoaded', function() {
             }).catch(function(error) {
                 console.warn('Could not save language preference:', error);
             });
-        });
-    });
-
-    document.querySelectorAll('[data-location]').forEach(function(option) {
-        option.addEventListener('click', function() {
-            const location = this.dataset.location;
-            const isKhmer = localStorage.getItem('shop-language') === 'Khmer';
-            locationToggle.textContent = isKhmer ? translations[location] : location;
-            localStorage.setItem('shop-location', location);
-            fetch('/cookie/set-location?location=' + encodeURIComponent(location), {
-                credentials: 'same-origin'
-            }).catch(function(error) {
-                console.warn('Could not save location preference:', error);
-            });
-
-            const dropdown = this.closest('.dropdown');
-            const toggle = dropdown ? dropdown.querySelector('[data-bs-toggle="dropdown"]') : null;
-            if (toggle) {
-                const instance = bootstrap.Dropdown.getInstance(toggle);
-                if (instance) instance.hide();
-            }
-            showToast('Location changed to ' + location);
         });
     });
 
@@ -1552,6 +1823,15 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
+    function csrfHeaders(extraHeaders) {
+        const headers = Object.assign({}, extraHeaders || {});
+        const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
+        if (match) {
+            headers['X-XSRF-TOKEN'] = decodeURIComponent(match[1]);
+        }
+        return headers;
+    }
+
     function syncHeaderFromDoc(doc) {
         const fetchedAccountWrap = doc.getElementById('navAccountWrap');
         const currentAccountWrap = document.getElementById('navAccountWrap');
@@ -1561,15 +1841,13 @@ document.addEventListener('DOMContentLoaded', function() {
         const fetchedTopRight = doc.getElementById('topBarRight');
         const currentTopRight = document.getElementById('topBarRight');
         if (fetchedTopRight && currentTopRight) {
-            ['a[href="/dashboard"]', 'a[href="/admin/modules"]'].forEach(function(selector) {
-                const fetchedBadge = fetchedTopRight.querySelector(selector);
-                const currentBadge = currentTopRight.querySelector(selector);
-                if (fetchedBadge && !currentBadge) {
-                    currentTopRight.appendChild(fetchedBadge.cloneNode(true));
-                } else if (!fetchedBadge && currentBadge) {
-                    currentBadge.remove();
-                }
-            });
+            const fetchedBadge = fetchedTopRight.querySelector('a[href="/dashboard"]');
+            const currentBadge = currentTopRight.querySelector('a[href="/dashboard"]');
+            if (fetchedBadge && !currentBadge) {
+                currentTopRight.appendChild(fetchedBadge.cloneNode(true));
+            } else if (!fetchedBadge && currentBadge) {
+                currentBadge.remove();
+            }
         }
         const fetchedBadge = doc.querySelector('.navbar-main .badge.bg-success');
         if (fetchedBadge) {
@@ -1615,7 +1893,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
         const topRight = document.getElementById('topBarRight');
         if (topRight) {
-            topRight.querySelectorAll('a[href="/dashboard"], a[href="/admin/modules"]').forEach(function(el) {
+            topRight.querySelectorAll('a[href="/dashboard"]').forEach(function(el) {
                 el.remove();
             });
         }
@@ -1845,6 +2123,8 @@ document.addEventListener('DOMContentLoaded', function() {
             setActiveNav(url);
             syncWishlistUI();
             applyLanguage(getCurrentLanguage());
+            syncAuctionRealtime();
+            initHeroCarousel();
 
         } catch (err) {
             console.error('Error loading products via AJAX:', err);
@@ -1899,6 +2179,8 @@ document.addEventListener('DOMContentLoaded', function() {
             setActiveNav(finalUrl);
             applyLanguage(getCurrentLanguage());
             if (typeof window.tickAuctionCountdowns === 'function') window.tickAuctionCountdowns();
+            syncAuctionRealtime();
+            initHeroCarousel();
             window.scrollTo({ top: 0, behavior: 'smooth' });
         } catch (err) {
             console.error('Error loading page via AJAX:', err);
@@ -2034,7 +2316,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 try {
                     const response = await fetch('/cart/clear', {
                         method: 'POST',
-                        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                        credentials: 'same-origin',
+                        headers: csrfHeaders({ 'X-Requested-With': 'XMLHttpRequest' })
                     });
                     if (!response.ok) throw new Error('HTTP error ' + response.status);
                     await response.json();
@@ -2069,7 +2352,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 try {
                     const response = await fetch('/cart/remove/' + encodeURIComponent(productId), {
                         method: 'POST',
-                        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                        credentials: 'same-origin',
+                        headers: csrfHeaders({ 'X-Requested-With': 'XMLHttpRequest' })
                     });
                     if (!response.ok) throw new Error('HTTP error ' + response.status);
 
@@ -2134,10 +2418,11 @@ document.addEventListener('DOMContentLoaded', function() {
                 try {
                     const response = await fetch('/cart/update', {
                         method: 'POST',
-                        headers: {
+                        credentials: 'same-origin',
+                        headers: csrfHeaders({
                             'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
                             'X-Requested-With': 'XMLHttpRequest'
-                        },
+                        }),
                         body: new URLSearchParams({ productId: productId, quantity: quantity })
                     });
                     if (!response.ok) throw new Error('HTTP error ' + response.status);
@@ -2197,10 +2482,11 @@ document.addEventListener('DOMContentLoaded', function() {
                 const formData = new FormData(cartForm);
                 const response = await fetch(cartForm.action, {
                     method: 'POST',
+                    credentials: 'same-origin',
                     body: formData,
-                    headers: {
+                    headers: csrfHeaders({
                         'X-Requested-With': 'XMLHttpRequest'
-                    }
+                    })
                 });
 
                 if (!response.ok) throw new Error('Server error');
@@ -2231,7 +2517,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 showToast(`${name} added to cart!`, async function() {
                     const undoResponse = await fetch('/cart/undo-add/' + encodeURIComponent(productId), {
                         method: 'POST',
-                        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                        credentials: 'same-origin',
+                        headers: csrfHeaders({ 'X-Requested-With': 'XMLHttpRequest' })
                     });
                     if (!undoResponse.ok) {
                         throw new Error('HTTP error ' + undoResponse.status);
@@ -2259,10 +2546,11 @@ document.addEventListener('DOMContentLoaded', function() {
                 const fetchOptions = {
                     method: 'POST',
                     credentials: 'same-origin',
+                    headers: csrfHeaders(),
                     body: isMultipart ? new FormData(authOrBidForm) : new URLSearchParams(new FormData(authOrBidForm))
                 };
                 if (!isMultipart) {
-                    fetchOptions.headers = { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' };
+                    fetchOptions.headers['Content-Type'] = 'application/x-www-form-urlencoded;charset=UTF-8';
                 }
                 const response = await fetch(authOrBidForm.action, fetchOptions);
 
@@ -2303,6 +2591,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 setActiveNav(effectiveUrl);
                 applyLanguage(getCurrentLanguage());
                 if (typeof window.tickAuctionCountdowns === 'function') window.tickAuctionCountdowns();
+                syncAuctionRealtime();
+                initHeroCarousel();
                 window.scrollTo({ top: 0, behavior: 'smooth' });
             } catch (err) {
                 console.error('Form submit via AJAX failed:', err);
@@ -2391,6 +2681,185 @@ document.addEventListener('DOMContentLoaded', function() {
     };
     window.tickAuctionCountdowns();
     window.setInterval(window.tickAuctionCountdowns, 1000);
+
+    // Real-time Dynamic Bidding (SSE + fallback polling for SPA /auctions and /auctions/:id)
+    let auctionEventSource = null;
+    let auctionPollTimer = null;
+    let activeAuctionRealtimeKey = null;
+
+    function stopAuctionRealtime() {
+        if (auctionEventSource) {
+            try { auctionEventSource.close(); } catch (ignored) {}
+            auctionEventSource = null;
+        }
+        if (auctionPollTimer) {
+            window.clearInterval(auctionPollTimer);
+            auctionPollTimer = null;
+        }
+        activeAuctionRealtimeKey = null;
+    }
+
+    function fmtAuctionMoney(v) {
+        return '$' + Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function fmtBidTime(iso) {
+        if (!iso) return '';
+        return String(iso).replace('T', ' ').slice(0, 19);
+    }
+
+    function applyAuctionDetailSnapshot(snap) {
+        if (!snap || typeof snap !== 'object') return;
+        const container = document.getElementById('auctionLiveContainer');
+        if (!container || Number(container.dataset.auctionId) !== Number(snap.auctionId)) return;
+
+        const priceEl = document.getElementById('auctionCurrentPrice');
+        if (priceEl) priceEl.textContent = fmtAuctionMoney(snap.currentPrice);
+
+        const totalBidsEl = document.getElementById('auctionTotalBids');
+        if (totalBidsEl) totalBidsEl.textContent = String(snap.totalBids ?? 0);
+
+        const highestEl = document.getElementById('auctionHighestBidderName');
+        if (highestEl) {
+            highestEl.textContent = snap.highestBidderName || (getCurrentLanguage() === 'Khmer' ? 'មិនទាន់មានការដាក់ថ្លៃ' : 'No bids yet');
+        }
+
+        const minLabelEl = document.getElementById('auctionMinBidLabel');
+        if (minLabelEl) {
+            minLabelEl.textContent = Number(snap.currentPrice || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        const bidInput = document.getElementById('bidAmount');
+        if (bidInput && snap.suggestedBid != null) {
+            const suggestedNum = Number(snap.suggestedBid);
+            const prevMin = Number(bidInput.min || 0);
+            bidInput.min = suggestedNum.toFixed(2);
+            if (document.activeElement !== bidInput || Number(bidInput.value || 0) <= prevMin) {
+                bidInput.value = suggestedNum.toFixed(2);
+            }
+        }
+
+        const statusBadge = document.getElementById('auctionStatusBadge');
+        if (statusBadge && snap.effectiveStatus) {
+            statusBadge.textContent = snap.effectiveStatus;
+            statusBadge.className = 'badge rounded-pill px-3 py-2 ' + (
+                snap.effectiveStatus === 'ACTIVE' ? 'text-bg-success' :
+                snap.effectiveStatus === 'SCHEDULED' ? 'text-bg-warning' : 'text-bg-secondary'
+            );
+        }
+
+        const bids = Array.isArray(snap.bids) ? snap.bids : [];
+        const emptyEl = document.getElementById('bidHistoryEmpty');
+        const tableWrap = document.getElementById('bidHistoryTableWrap');
+        const tbody = document.getElementById('bidHistoryBody');
+        if (tbody) {
+            if (bids.length === 0) {
+                if (emptyEl) emptyEl.classList.remove('d-none');
+                if (tableWrap) tableWrap.classList.add('d-none');
+                tbody.innerHTML = '';
+            } else {
+                if (emptyEl) emptyEl.classList.add('d-none');
+                if (tableWrap) tableWrap.classList.remove('d-none');
+                tbody.innerHTML = bids.map(function (bid, idx) {
+                    const nameSpan = document.createElement('span');
+                    nameSpan.textContent = bid.bidderName || '@user';
+                    const badgeHtml = idx === 0 ? ' <span class="badge text-bg-success ms-1">Highest</span>' : '';
+                    return '<tr>' +
+                        '<td>' + nameSpan.outerHTML + badgeHtml + '</td>' +
+                        '<td class="fw-bold text-success">' + fmtAuctionMoney(bid.amount) + '</td>' +
+                        '<td class="small text-muted">' + fmtBidTime(bid.createdAt) + '</td>' +
+                        '</tr>';
+                }).join('');
+            }
+        }
+
+        if (snap.effectiveStatus === 'ENDED' && container.dataset.initialStatus !== 'ENDED') {
+            container.dataset.initialStatus = 'ENDED';
+            loadSubPage(window.location.href, 'auctions', false);
+        }
+        applyLanguage(getCurrentLanguage());
+    }
+
+    function applyAuctionListSnapshot(items) {
+        if (!Array.isArray(items)) return;
+        items.forEach(function (item) {
+            const card = document.querySelector('[data-auction-card-id="' + item.id + '"]');
+            if (!card) return;
+            const priceEl = card.querySelector('.auction-card-current-price');
+            if (priceEl) priceEl.textContent = fmtAuctionMoney(item.currentPrice);
+            const bidsEl = card.querySelector('.auction-card-bid-count');
+            if (bidsEl) bidsEl.textContent = String(item.totalBids ?? 0) + ' bids';
+            const statusEl = card.querySelector('.auction-card-status');
+            if (statusEl && item.status) {
+                statusEl.textContent = item.status;
+            }
+        });
+    }
+
+    function syncAuctionRealtime() {
+        const detailContainer = document.getElementById('auctionLiveContainer');
+        const listCards = document.querySelectorAll('[data-auction-card-id]');
+        if (detailContainer && detailContainer.dataset.auctionId) {
+            const auctionId = detailContainer.dataset.auctionId;
+            const key = 'detail:' + auctionId;
+            if (activeAuctionRealtimeKey === key) return;
+            stopAuctionRealtime();
+            activeAuctionRealtimeKey = key;
+
+            const pollDetail = function () {
+                fetch('/api/auctions/' + encodeURIComponent(auctionId) + '/live', { credentials: 'same-origin' })
+                    .then(function (r) { return r.ok ? r.json() : null; })
+                    .then(function (data) { if (data) applyAuctionDetailSnapshot(data); })
+                    .catch(function () {});
+            };
+
+            if (typeof window.EventSource === 'function') {
+                auctionEventSource = new EventSource('/api/auctions/' + encodeURIComponent(auctionId) + '/stream');
+                auctionEventSource.addEventListener('snapshot', function (ev) {
+                    try { applyAuctionDetailSnapshot(JSON.parse(ev.data)); } catch (e) {}
+                });
+                auctionEventSource.addEventListener('auction-update', function (ev) {
+                    try { applyAuctionDetailSnapshot(JSON.parse(ev.data)); } catch (e) {}
+                });
+            }
+            auctionPollTimer = window.setInterval(pollDetail, 4000);
+        } else if (listCards.length > 0 && window.location.pathname.startsWith('/auctions')) {
+            const key = 'list';
+            if (activeAuctionRealtimeKey === key) return;
+            stopAuctionRealtime();
+            activeAuctionRealtimeKey = key;
+
+            const pollList = function () {
+                fetch('/api/auctions/live', { credentials: 'same-origin' })
+                    .then(function (r) { return r.ok ? r.json() : null; })
+                    .then(function (data) { if (data) applyAuctionListSnapshot(data); })
+                    .catch(function () {});
+            };
+
+            if (typeof window.EventSource === 'function') {
+                auctionEventSource = new EventSource('/api/auctions/stream');
+                auctionEventSource.addEventListener('snapshot', function (ev) {
+                    try { applyAuctionListSnapshot(JSON.parse(ev.data)); } catch (e) {}
+                });
+                auctionEventSource.addEventListener('auctions-update', function (ev) {
+                    try { applyAuctionListSnapshot(JSON.parse(ev.data)); } catch (e) {}
+                });
+            }
+            auctionPollTimer = window.setInterval(pollList, 5000);
+        } else {
+            stopAuctionRealtime();
+        }
+    }
+
+    function initHeroCarousel() {
+        const el = document.getElementById('heroCategoryCarousel');
+        if (el && window.bootstrap && window.bootstrap.Carousel) {
+            window.bootstrap.Carousel.getOrCreateInstance(el, { interval: 5000, ride: 'carousel' });
+        }
+    }
+
+    initHeroCarousel();
+    syncAuctionRealtime();
 });
 </script>
 </body>

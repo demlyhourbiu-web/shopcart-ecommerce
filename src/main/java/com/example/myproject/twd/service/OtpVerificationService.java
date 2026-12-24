@@ -1,12 +1,21 @@
 package com.example.myproject.twd.service;
 
+import jakarta.mail.MessagingException;
+import jakarta.mail.internet.InternetAddress;
+import jakarta.mail.internet.MimeMessage;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
+import org.springframework.mail.MailException;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
 import java.io.Serializable;
+import java.io.UnsupportedEncodingException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -28,13 +37,20 @@ public class OtpVerificationService {
     private static final String BREVO_EMAIL_URL = "https://api.brevo.com/v3/smtp/email";
 
     private final RestClient restClient;
+    private final JavaMailSender mailSender;
     private final SecureRandom secureRandom = new SecureRandom();
 
     @Value("${app.mail.brevo-api-key:${BREVO_API_KEY:}}")
     private String brevoApiKey;
 
-    @Value("${app.mail.from:${MAIL_FROM:${MAIL_USERNAME:}}}")
+    @Value("${app.mail.from:${MAIL_FROM:${MAIL_USERNAME:${spring.mail.username:}}}}")
     private String mailFrom;
+
+    @Value("${spring.mail.username:${MAIL_USERNAME:}}")
+    private String smtpUsername;
+
+    @Value("${spring.mail.password:${MAIL_PASSWORD:}}")
+    private String smtpPassword;
 
     @Value("${app.mail.sender-name:Shopcart}")
     private String senderName;
@@ -46,14 +62,46 @@ public class OtpVerificationService {
     private long resendCooldownSeconds;
 
     public OtpVerificationService(RestClient.Builder restClientBuilder) {
+        this(restClientBuilder, (JavaMailSender) null);
+    }
+
+    @Autowired
+    public OtpVerificationService(
+            RestClient.Builder restClientBuilder,
+            ObjectProvider<JavaMailSender> mailSenderProvider) {
+        this(restClientBuilder, mailSenderProvider != null ? mailSenderProvider.getIfAvailable() : null);
+    }
+
+    public OtpVerificationService(RestClient.Builder restClientBuilder, JavaMailSender mailSender) {
         this.restClient = restClientBuilder
                 .baseUrl(BREVO_EMAIL_URL)
                 .build();
+        this.mailSender = mailSender;
+    }
+
+    private String resolveFromAddress() {
+        if (mailFrom != null && !mailFrom.isBlank()) {
+            return mailFrom.trim();
+        }
+        if (smtpUsername != null && !smtpUsername.isBlank()) {
+            return smtpUsername.trim();
+        }
+        return "";
+    }
+
+    public boolean isBrevoConfigured() {
+        return brevoApiKey != null && !brevoApiKey.isBlank()
+                && !resolveFromAddress().isBlank();
+    }
+
+    public boolean isSmtpConfigured() {
+        return mailSender != null
+                && smtpUsername != null && !smtpUsername.isBlank()
+                && smtpPassword != null && !smtpPassword.isBlank();
     }
 
     public boolean isMailConfigured() {
-        return brevoApiKey != null && !brevoApiKey.isBlank()
-                && mailFrom != null && !mailFrom.isBlank();
+        return isBrevoConfigured() || isSmtpConfigured();
     }
 
     public PendingGoogleOtp createAndSendGoogleOtp(String googleSub, String email, String fullName, String source) {
@@ -64,7 +112,7 @@ public class OtpVerificationService {
             String googleSub, String email, String fullName, String pictureUrl, String source) {
         if (!isMailConfigured()) {
             throw new IllegalStateException(
-                    "Email OTP service is not configured yet. Set BREVO_API_KEY and MAIL_FROM.");
+                    "Email OTP service is not configured yet. Set Gmail SMTP (spring.mail.username / spring.mail.password) or BREVO_API_KEY.");
         }
 
         String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
@@ -142,7 +190,7 @@ public class OtpVerificationService {
         long minutes = Math.max(1, expirationSeconds / 60);
         String greetingName = (fullName != null && !fullName.isBlank()) ? escapeHtml(fullName.trim()) : "there";
         String recipientName = (fullName != null && !fullName.isBlank()) ? fullName.trim() : recipientEmail;
-        String fromAddress = mailFrom.trim();
+        String fromAddress = resolveFromAddress();
         String fromName = (senderName != null && !senderName.isBlank()) ? senderName.trim() : "Shopcart";
 
         String html = """
@@ -161,24 +209,49 @@ public class OtpVerificationService {
                 </div>
                 """.formatted(greetingName, otpCode, minutes);
 
-        Map<String, Object> payload = Map.of(
-                "sender", Map.of("name", fromName, "email", fromAddress),
-                "to", List.of(Map.of("email", recipientEmail, "name", recipientName)),
-                "subject", "Your Shopcart Verification Code: " + otpCode,
-                "htmlContent", html
-        );
+        String subject = "Your Shopcart Verification Code: " + otpCode;
 
-        try {
-            restClient.post()
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .header("api-key", brevoApiKey.trim())
-                    .header("accept", "application/json")
-                    .body(payload)
-                    .retrieve()
-                    .toBodilessEntity();
-        } catch (RestClientException ex) {
-            throw new IllegalStateException("Failed to send OTP email to " + recipientEmail + ".", ex);
+        if (isBrevoConfigured()) {
+            Map<String, Object> payload = Map.of(
+                    "sender", Map.of("name", fromName, "email", fromAddress),
+                    "to", List.of(Map.of("email", recipientEmail, "name", recipientName)),
+                    "subject", subject,
+                    "htmlContent", html
+            );
+
+            try {
+                restClient.post()
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header("api-key", brevoApiKey.trim())
+                        .header("accept", "application/json")
+                        .body(payload)
+                        .retrieve()
+                        .toBodilessEntity();
+                return;
+            } catch (RestClientException ex) {
+                if (!isSmtpConfigured()) {
+                    throw new IllegalStateException("Failed to send OTP email to " + recipientEmail + ".", ex);
+                }
+            }
         }
+
+        if (isSmtpConfigured()) {
+            try {
+                MimeMessage message = mailSender.createMimeMessage();
+                MimeMessageHelper helper = new MimeMessageHelper(message, "UTF-8");
+                helper.setFrom(new InternetAddress(fromAddress, fromName, "UTF-8"));
+                helper.setTo(recipientEmail);
+                helper.setSubject(subject);
+                helper.setText(html, true);
+                mailSender.send(message);
+                return;
+            } catch (MailException | MessagingException | UnsupportedEncodingException ex) {
+                throw new IllegalStateException("Failed to send OTP email to " + recipientEmail + ".", ex);
+            }
+        }
+
+        throw new IllegalStateException(
+                "Email OTP service is not configured yet. Set Gmail SMTP (spring.mail.username / spring.mail.password) or BREVO_API_KEY.");
     }
 
     private byte[] hashOtp(String salt, String otpCode) {

@@ -202,7 +202,8 @@ public class OrderLifecycleService {
 
     @Transactional
     public Order updateOrderStatus(Long orderId, String requestedStatus) {
-        String target = requestedStatus == null ? "" : requestedStatus.trim().toUpperCase();
+        String rawTarget = requestedStatus == null ? "" : requestedStatus.trim().toUpperCase();
+        String target = "DELIVERED".equals(rawTarget) ? "COMPLETED" : rawTarget;
         if (!java.util.Set.of("PROCESSING", "SHIPPED", "COMPLETED", "CANCELLED").contains(target)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported order status");
         }

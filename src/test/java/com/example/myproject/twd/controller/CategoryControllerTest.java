@@ -5,6 +5,7 @@ import com.example.myproject.twd.entity.Product;
 import com.example.myproject.twd.repository.CategoryRepository;
 import com.example.myproject.twd.repository.ProductRepository;
 import com.example.myproject.twd.service.DashboardDataService;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -55,6 +56,8 @@ class CategoryControllerTest {
 
         mockMvc.perform(post("/categories/edit/5")
                         .session(session)
+                        .cookie(new Cookie("XSRF-TOKEN", "test-csrf"))
+                        .param("_csrf", "test-csrf")
                         .param("name", "Audio Gear")
                         .param("icon", "bi-speaker"))
                 .andExpect(status().is3xxRedirection())
@@ -83,6 +86,8 @@ class CategoryControllerTest {
 
         mockMvc.perform(post("/categories/edit/5")
                         .session(session)
+                        .cookie(new Cookie("XSRF-TOKEN", "test-csrf"))
+                        .param("_csrf", "test-csrf")
                         .param("name", "Laptop"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/categories"))

@@ -429,6 +429,13 @@
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
+function checkoutCsrfHeaders(extra) {
+    const h = Object.assign({}, extra || {});
+    const m = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
+    if (m) h['X-XSRF-TOKEN'] = decodeURIComponent(m[1]);
+    return h;
+}
+
 document.querySelectorAll('.remove-cart-item').forEach(function(button) {
     button.addEventListener('click', async function() {
         const row = button.closest('.checkout-line-item');
@@ -438,7 +445,8 @@ document.querySelectorAll('.remove-cart-item').forEach(function(button) {
         try {
             const response = await fetch('/cart/remove/' + encodeURIComponent(productId), {
                 method: 'POST',
-                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                credentials: 'same-origin',
+                headers: checkoutCsrfHeaders({ 'X-Requested-With': 'XMLHttpRequest' })
             });
             if (!response.ok) throw new Error('HTTP error ' + response.status);
 
@@ -474,10 +482,11 @@ document.querySelectorAll('.quantity-step').forEach(function(button) {
         try {
             const response = await fetch('/cart/update', {
                 method: 'POST',
-                headers: {
+                credentials: 'same-origin',
+                headers: checkoutCsrfHeaders({
                     'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
                     'X-Requested-With': 'XMLHttpRequest'
-                },
+                }),
                 body: new URLSearchParams({ productId: productId, quantity: quantity })
             });
             if (!response.ok) throw new Error('HTTP error ' + response.status);

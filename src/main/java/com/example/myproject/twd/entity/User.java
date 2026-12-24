@@ -41,6 +41,9 @@ public class User {
     @Column(name = "email_verified")
     private Boolean emailVerified = false;
 
+    @Column(name = "has_password")
+    private Boolean hasPassword = true;
+
     @Column(name = "created_at")
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -159,5 +162,26 @@ public class User {
 
     public void setEmailVerified(Boolean emailVerified) {
         this.emailVerified = emailVerified;
+    }
+
+    public Boolean getHasPassword() {
+        return hasPassword;
+    }
+
+    public void setHasPassword(Boolean hasPassword) {
+        this.hasPassword = hasPassword;
+    }
+
+    /**
+     * Resolves whether the account has a user-chosen password (falling back safely for legacy rows).
+     */
+    public boolean isHasPassword() {
+        if (hasPassword != null) {
+            return hasPassword;
+        }
+        if ("GOOGLE".equalsIgnoreCase(authProvider) || "EMAIL_OTP".equalsIgnoreCase(authProvider)) {
+            return false;
+        }
+        return password != null && !password.isBlank();
     }
 }

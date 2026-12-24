@@ -134,6 +134,7 @@ public class AuctionController {
         model.addAttribute("effectiveStatus", status);
         model.addAttribute("remainingSeconds", remainingSeconds);
         model.addAttribute("bids", bidHistory);
+        model.addAttribute("highestBidderName", bidHistory.isEmpty() ? null : bidHistory.get(0).bidderName());
         model.addAttribute("winner", winner);
         model.addAttribute("winnerName",
                 winner != null ? bidderNames.getOrDefault(winner.getUserId(), "User #" + winner.getUserId()) : null);

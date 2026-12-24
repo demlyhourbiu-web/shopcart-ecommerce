@@ -3,9 +3,6 @@ package com.example.myproject.twd.controller;
 import com.example.myproject.twd.entity.User;
 import com.example.myproject.twd.service.GoogleAuthService;
 import com.example.myproject.twd.service.GoogleAuthService.GoogleUserProfile;
-import com.example.myproject.twd.service.OtpVerificationService;
-import com.example.myproject.twd.service.OtpVerificationService.OtpCheckResult;
-import com.example.myproject.twd.service.OtpVerificationService.PendingGoogleOtp;
 import com.example.myproject.twd.service.UserService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,11 +11,9 @@ import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.time.Instant;
-
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(GoogleAuthController.class)
@@ -29,9 +24,6 @@ class GoogleAuthControllerTest {
 
     @MockitoBean
     private GoogleAuthService googleAuthService;
-
-    @MockitoBean
-    private OtpVerificationService otpVerificationService;
 
     @MockitoBean
     private UserService userService;
@@ -47,9 +39,8 @@ class GoogleAuthControllerTest {
     }
 
     @Test
-    void startGoogleAuthRedirectsToGoogleWhenConfigured() throws Exception {
+    void startGoogleAuthRedirectsDirectlyToGoogleWithoutMailConfig() throws Exception {
         when(googleAuthService.isConfigured()).thenReturn(true);
-        when(otpVerificationService.isMailConfigured()).thenReturn(true);
         when(googleAuthService.generateStateToken()).thenReturn("state-abc");
         when(googleAuthService.buildAuthorizationUrl("state-abc"))
                 .thenReturn("https://accounts.google.com/o/oauth2/v2/auth?state=state-abc");
@@ -60,48 +51,46 @@ class GoogleAuthControllerTest {
     }
 
     @Test
-    void googleCallbackSendsOtpAndRedirectsToVerifyPage() throws Exception {
+    void googleCallbackAuthenticatesImmediatelyAndRedirectsToShop() throws Exception {
         MockHttpSession session = new MockHttpSession();
         session.setAttribute(GoogleAuthController.SESSION_OAUTH_STATE, "state-xyz");
         session.setAttribute(GoogleAuthController.SESSION_OAUTH_SOURCE, "login");
 
-        GoogleUserProfile profile = new GoogleUserProfile("sub-999", "alice@gmail.com", "Alice");
-        PendingGoogleOtp pending = new PendingGoogleOtp(
-                "sub-999", "alice@gmail.com", "Alice", "login",
-                "salt", new byte[]{1, 2, 3}, Instant.now().plusSeconds(300), Instant.now(), 5);
+        GoogleUserProfile profile = new GoogleUserProfile(
+                "sub-999", "alice@gmail.com", "Alice", "https://lh3.googleusercontent.com/alice.jpg");
+        User user = new User("alice", "alice@gmail.com", "encoded");
+        user.setId(42L);
+        user.setRole("ROLE_USER");
+        user.setHasPassword(false);
 
         when(googleAuthService.fetchGoogleUserProfile("auth-code-1")).thenReturn(profile);
-        when(otpVerificationService.createAndSendGoogleOtp("sub-999", "alice@gmail.com", "Alice", "login"))
-                .thenReturn(pending);
-        when(otpVerificationService.maskEmail("alice@gmail.com")).thenReturn("al***e@gmail.com");
+        when(userService.findOrCreateGoogleUser(
+                "sub-999", "alice@gmail.com", "Alice", "https://lh3.googleusercontent.com/alice.jpg"))
+                .thenReturn(user);
 
         mockMvc.perform(get("/auth/google/callback")
                         .param("code", "auth-code-1")
                         .param("state", "state-xyz")
                         .session(session))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/auth/google/verify-otp"));
+                .andExpect(redirectedUrl("/shop"));
+
+        assertEquals(42L, session.getAttribute("userId"));
+        assertEquals("alice", session.getAttribute("username"));
     }
 
     @Test
-    void verifyOtpLogsInUserAndRedirectsToShop() throws Exception {
-        PendingGoogleOtp pending = new PendingGoogleOtp(
-                "sub-999", "alice@gmail.com", "Alice", "login",
-                "salt", new byte[]{1, 2, 3}, Instant.now().plusSeconds(300), Instant.now(), 5);
+    void googleCallbackRejectsMismatchedState() throws Exception {
         MockHttpSession session = new MockHttpSession();
-        session.setAttribute(GoogleAuthController.SESSION_PENDING_OTP, pending);
+        session.setAttribute(GoogleAuthController.SESSION_OAUTH_STATE, "expected-state");
+        session.setAttribute(GoogleAuthController.SESSION_OAUTH_SOURCE, "register");
 
-        User user = new User("alice", "alice@gmail.com", "encoded");
-        user.setId(42L);
-        user.setRole("ROLE_USER");
-
-        when(otpVerificationService.verifyOtp(pending, "123456")).thenReturn(OtpCheckResult.VERIFIED);
-        when(userService.findOrCreateGoogleUser("sub-999", "alice@gmail.com", "Alice")).thenReturn(user);
-
-        mockMvc.perform(post("/auth/google/verify-otp")
-                        .param("otp", "123456")
+        mockMvc.perform(get("/auth/google/callback")
+                        .param("code", "auth-code-1")
+                        .param("state", "wrong-state")
                         .session(session))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/shop"));
+                .andExpect(redirectedUrl("/register"))
+                .andExpect(flash().attributeExists("error"));
     }
 }

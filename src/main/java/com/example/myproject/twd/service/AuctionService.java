@@ -8,10 +8,13 @@ import com.example.myproject.twd.repository.AuctionRepository;
 import com.example.myproject.twd.repository.AuctionWinnerRepository;
 import com.example.myproject.twd.repository.BidRepository;
 import com.example.myproject.twd.repository.ProductRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
@@ -26,6 +29,9 @@ public class AuctionService {
     private final BidRepository bidRepository;
     private final AuctionWinnerRepository winnerRepository;
     private final ProductRepository productRepository;
+
+    @Autowired(required = false)
+    private AuctionRealtimeService auctionRealtimeService;
 
     public AuctionService(
             AuctionRepository auctionRepository,
@@ -117,6 +123,7 @@ public class AuctionService {
         auction.setCurrentPrice(amount);
         auction.setStatus("ACTIVE");
         auctionRepository.save(auction);
+        notifyRealtimeAfterCommit(auctionId);
         return savedBid;
     }
 
@@ -132,7 +139,9 @@ public class AuctionService {
             auction.setStartsAt(now);
         }
         auction.setStatus("ACTIVE");
-        return auctionRepository.save(auction);
+        Auction saved = auctionRepository.save(auction);
+        notifyRealtimeAfterCommit(id);
+        return saved;
     }
 
     @Transactional
@@ -166,7 +175,10 @@ public class AuctionService {
             return existingWinner;
         }
         Optional<Bid> highestBid = bidRepository.findFirstByAuctionIdOrderByAmountDescCreatedAtAsc(id);
-        if (highestBid.isEmpty()) return Optional.empty();
+        if (highestBid.isEmpty()) {
+            notifyRealtimeAfterCommit(id);
+            return Optional.empty();
+        }
 
         Bid winningBid = highestBid.get();
         AuctionWinner winner = new AuctionWinner();
@@ -174,7 +186,9 @@ public class AuctionService {
         winner.setBidId(winningBid.getId());
         winner.setUserId(winningBid.getUserId());
         winner.setAmount(winningBid.getAmount());
-        return Optional.of(winnerRepository.save(winner));
+        AuctionWinner savedWinner = winnerRepository.save(winner);
+        notifyRealtimeAfterCommit(id);
+        return Optional.of(savedWinner);
     }
 
     @Scheduled(fixedDelay = 1_000)
@@ -192,6 +206,7 @@ public class AuctionService {
                             .ifPresent(current -> {
                                 current.setStatus("ACTIVE");
                                 auctionRepository.save(current);
+                                notifyRealtimeAfterCommit(current.getId());
                             });
                 });
     }
@@ -235,6 +250,22 @@ public class AuctionService {
         if (startsAt == null || endsAt == null || !endsAt.isAfter(startsAt)
                 || !endsAt.isAfter(LocalDateTime.now())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Auction end time must be after its start time and now");
+        }
+    }
+
+    private void notifyRealtimeAfterCommit(Long auctionId) {
+        if (auctionRealtimeService == null || auctionId == null) {
+            return;
+        }
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    auctionRealtimeService.broadcastAuctionUpdate(auctionId);
+                }
+            });
+        } else {
+            auctionRealtimeService.broadcastAuctionUpdate(auctionId);
         }
     }
 }

@@ -4,14 +4,18 @@ import com.example.myproject.twd.entity.Auction;
 import com.example.myproject.twd.entity.AuctionWinner;
 import com.example.myproject.twd.entity.Bid;
 import com.example.myproject.twd.service.ApiAccess;
+import com.example.myproject.twd.service.AuctionRealtimeService;
 import com.example.myproject.twd.service.AuctionService;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -23,6 +27,9 @@ public class AuctionApiController {
 
     private final AuctionService auctionService;
     private final ApiAccess apiAccess;
+
+    @Autowired(required = false)
+    private AuctionRealtimeService auctionRealtimeService;
 
     public AuctionApiController(AuctionService auctionService, ApiAccess apiAccess) {
         this.auctionService = auctionService;
@@ -87,6 +94,48 @@ public class AuctionApiController {
     public List<Bid> getBids(@PathVariable Long id) {
         auctionService.closeExpiredAuctions();
         return auctionService.getBids(id);
+    }
+
+    @GetMapping("/live")
+    public List<AuctionRealtimeService.AuctionSummaryItem> getAllLive() {
+        auctionService.closeExpiredAuctions();
+        if (auctionRealtimeService == null) {
+            return List.of();
+        }
+        return auctionRealtimeService.buildAllSnapshots();
+    }
+
+    @GetMapping("/{id}/live")
+    public AuctionRealtimeService.AuctionLiveSnapshot getLive(@PathVariable Long id) {
+        auctionService.closeExpiredAuctions();
+        auctionService.getAuction(id);
+        if (auctionRealtimeService == null) {
+            throw new IllegalStateException("Realtime service unavailable");
+        }
+        return auctionRealtimeService.buildAuctionSnapshot(id);
+    }
+
+    @GetMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter streamAll() {
+        auctionService.closeExpiredAuctions();
+        if (auctionRealtimeService == null) {
+            SseEmitter empty = new SseEmitter(1_000L);
+            empty.complete();
+            return empty;
+        }
+        return auctionRealtimeService.subscribeAll();
+    }
+
+    @GetMapping(value = "/{id}/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter streamAuction(@PathVariable Long id) {
+        auctionService.closeExpiredAuctions();
+        auctionService.getAuction(id);
+        if (auctionRealtimeService == null) {
+            SseEmitter empty = new SseEmitter(1_000L);
+            empty.complete();
+            return empty;
+        }
+        return auctionRealtimeService.subscribeAuction(id);
     }
 
     @PostMapping("/{id}/bids")

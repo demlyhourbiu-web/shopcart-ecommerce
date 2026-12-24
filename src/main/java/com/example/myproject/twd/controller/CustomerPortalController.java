@@ -58,6 +58,7 @@ public class CustomerPortalController {
         model.addAttribute("accountUser", user);
         model.addAttribute("username", user.getUsername());
         model.addAttribute("profileImageUrl", user.getProfileImageUrl());
+        model.addAttribute("hasPassword", user.isHasPassword());
         model.addAttribute("isAdmin", userService.isAdmin(user.getUsername()));
         model.addAttribute("cartCount", cart.getTotalQuantity());
         model.addAttribute("ordersCount", orders.size());
@@ -110,6 +111,28 @@ public class CustomerPortalController {
         return "redirect:/account";
     }
 
+    @PostMapping("/account/set-password")
+    public String setPassword(
+            @RequestParam String newPassword,
+            @RequestParam String confirmPassword,
+            HttpSession session,
+            RedirectAttributes redirectAttributes) {
+        User user = resolveSessionUser(session);
+        if (user == null) {
+            return "redirect:/login";
+        }
+        try {
+            User updated = userService.setPassword(user.getId(), newPassword, confirmPassword);
+            session.setAttribute("user", updated);
+            redirectAttributes.addFlashAttribute(
+                    "passwordSuccess",
+                    "Password set successfully! You can now sign in with your email and password.");
+        } catch (IllegalArgumentException e) {
+            redirectAttributes.addFlashAttribute("passwordError", e.getMessage());
+        }
+        return "redirect:/account";
+    }
+
     @PostMapping("/account/password")
     public String updatePassword(
             @RequestParam String currentPassword,
@@ -123,6 +146,7 @@ public class CustomerPortalController {
         }
         try {
             userService.changePassword(user.getId(), currentPassword, newPassword, confirmPassword);
+            userService.findById(user.getId()).ifPresent(updated -> session.setAttribute("user", updated));
             redirectAttributes.addFlashAttribute("passwordSuccess", "Password changed successfully.");
         } catch (IllegalArgumentException e) {
             redirectAttributes.addFlashAttribute("passwordError", e.getMessage());

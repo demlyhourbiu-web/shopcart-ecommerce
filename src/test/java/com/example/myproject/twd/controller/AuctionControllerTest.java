@@ -12,6 +12,7 @@ import com.example.myproject.twd.repository.UserRepository;
 import com.example.myproject.twd.service.AuctionService;
 import com.example.myproject.twd.service.ShoppingCartService;
 import com.example.myproject.twd.service.UserService;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -146,7 +147,10 @@ class AuctionControllerTest {
 
     @Test
     void unauthenticatedBidRedirectsToLogin() throws Exception {
-        mockMvc.perform(post("/auctions/1/bid").param("amount", "40.00"))
+        mockMvc.perform(post("/auctions/1/bid")
+                        .cookie(new Cookie("XSRF-TOKEN", "test-csrf"))
+                        .param("_csrf", "test-csrf")
+                        .param("amount", "40.00"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/login"))
                 .andExpect(flash().attributeExists("error"));
@@ -167,6 +171,8 @@ class AuctionControllerTest {
 
         mockMvc.perform(post("/auctions/1/bid")
                         .session(session)
+                        .cookie(new Cookie("XSRF-TOKEN", "test-csrf"))
+                        .param("_csrf", "test-csrf")
                         .param("amount", "45.00"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/auctions/1"))
@@ -184,6 +190,8 @@ class AuctionControllerTest {
 
         mockMvc.perform(post("/auctions/1/bid")
                         .session(session)
+                        .cookie(new Cookie("XSRF-TOKEN", "test-csrf"))
+                        .param("_csrf", "test-csrf")
                         .param("amount", "10.00"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/auctions/1"))

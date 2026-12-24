@@ -2,6 +2,7 @@ package com.example.myproject.twd.controller;
 
 import com.example.myproject.twd.entity.User;
 import com.example.myproject.twd.service.UserService;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -33,6 +34,8 @@ class AuthControllerTest {
         when(userService.login("buyer", "password123")).thenReturn(customer);
 
         mockMvc.perform(post("/login")
+                        .cookie(new Cookie("XSRF-TOKEN", "test-csrf"))
+                        .param("_csrf", "test-csrf")
                         .param("username", "buyer")
                         .param("password", "password123"))
                 .andExpect(status().is3xxRedirection())
@@ -47,6 +50,8 @@ class AuthControllerTest {
         when(userService.login("admin", "admin-password-123")).thenReturn(admin);
 
         mockMvc.perform(post("/login")
+                        .cookie(new Cookie("XSRF-TOKEN", "test-csrf"))
+                        .param("_csrf", "test-csrf")
                         .param("username", "admin")
                         .param("password", "admin-password-123"))
                 .andExpect(status().is3xxRedirection())
@@ -56,6 +61,8 @@ class AuthControllerTest {
     @Test
     void registerRejectsMissingConfirmPassword() throws Exception {
         mockMvc.perform(post("/register")
+                        .cookie(new Cookie("XSRF-TOKEN", "test-csrf"))
+                        .param("_csrf", "test-csrf")
                         .param("username", "newbuyer")
                         .param("email", "newbuyer@example.com")
                         .param("password", "password123")
@@ -72,6 +79,8 @@ class AuthControllerTest {
         when(userService.register(any(User.class))).thenReturn("success");
 
         mockMvc.perform(post("/register")
+                        .cookie(new Cookie("XSRF-TOKEN", "test-csrf"))
+                        .param("_csrf", "test-csrf")
                         .param("username", "newbuyer")
                         .param("email", "NewBuyer@Example.com")
                         .param("password", "password123")

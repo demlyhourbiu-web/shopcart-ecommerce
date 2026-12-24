@@ -3,6 +3,7 @@ package com.example.myproject.twd.controller;
 import com.example.myproject.twd.entity.Order;
 import com.example.myproject.twd.service.DashboardDataService;
 import com.example.myproject.twd.service.OrderLifecycleService;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -42,6 +43,8 @@ class OrderControllerTest {
 
         mockMvc.perform(post("/orders/7/status")
                         .session(session)
+                        .cookie(new Cookie("XSRF-TOKEN", "test-csrf"))
+                        .param("_csrf", "test-csrf")
                         .param("status", "PROCESSING"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/orders"))
@@ -59,6 +62,8 @@ class OrderControllerTest {
 
         mockMvc.perform(post("/orders/7/status")
                         .session(session)
+                        .cookie(new Cookie("XSRF-TOKEN", "test-csrf"))
+                        .param("_csrf", "test-csrf")
                         .param("status", "COMPLETED"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/orders"))

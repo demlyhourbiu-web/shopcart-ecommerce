@@ -1,5 +1,6 @@
 package com.example.myproject.twd.controller;
 
+import com.example.myproject.twd.entity.Product;
 import com.example.myproject.twd.entity.User;
 import com.example.myproject.twd.entity.Auction;
 import com.example.myproject.twd.entity.AuctionWinner;
@@ -25,6 +26,8 @@ import java.util.List;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
@@ -60,11 +63,14 @@ class DashboardModulesControllerTest {
     void setUp() {
         doAnswer(invocation -> {
             Model model = invocation.getArgument(1);
+            Product p = new Product("Studio Pro", "HiFi", new BigDecimal("199.00"), 10, "Headphone");
+            p.setId(1L);
+            p.setImageUrl("/images/studio.png");
             model.addAttribute("user", new User("admin", "admin@example.com", "encoded"));
             model.addAttribute("categories", List.of());
-            model.addAttribute("products", List.of());
+            model.addAttribute("products", List.of(p));
             model.addAttribute("recentOrders", List.of());
-            model.addAttribute("totalProductsCount", 0);
+            model.addAttribute("totalProductsCount", 1);
             model.addAttribute("totalOrdersCount", 0);
             model.addAttribute("totalCategoriesCount", 0);
             return true;
@@ -120,12 +126,15 @@ class DashboardModulesControllerTest {
         MockHttpSession session = new MockHttpSession();
         session.setAttribute("username", "admin");
 
-        for (String module : List.of("customers", "payments", "auctions", "bids", "winners", "rest-api")) {
+        for (String module : List.of("customers", "payments", "auctions", "winners", "rest-api")) {
             mockMvc.perform(get("/admin/modules/" + module).session(session))
                     .andExpect(status().isOk())
                     .andExpect(view().name("dashboard-modules"))
                     .andExpect(model().attribute("module", module));
         }
+
+        mockMvc.perform(get("/admin/modules/bids").session(session))
+                .andExpect(status().isNotFound());
 
         mockMvc.perform(get("/admin/modules/customers").session(session))
                 .andExpect(status().isOk())
@@ -133,7 +142,24 @@ class DashboardModulesControllerTest {
 
         mockMvc.perform(get("/admin/modules/auctions").session(session))
                 .andExpect(status().isOk())
-                .andExpect(model().attributeExists("managedAuctions", "serverNowIso", "serverZoneId"));
+                .andExpect(model().attributeExists("managedAuctions", "serverNowIso", "serverZoneId",
+                        "productImagesById", "bidCountByAuctionId", "highestBidderByAuctionId"))
+                .andExpect(content().string(containsString("auctionProductPreviewBox")))
+                .andExpect(content().string(containsString("/images/studio.png")))
+                .andExpect(content().string(containsString("Test Buyer")))
+                .andExpect(content().string(not(containsString("/admin/modules/bids"))));
+
+        mockMvc.perform(get("/admin/modules/winners").session(session))
+                .andExpect(status().isOk())
+                .andExpect(model().attributeExists("managedWinners", "winnerUsersById", "winnerAuctionsById", "winnerProductsById"))
+                .andExpect(content().string(containsString("buyer@example.com")))
+                .andExpect(content().string(containsString("Studio Pro")))
+                .andExpect(content().string(containsString("/images/studio.png")));
+
+        mockMvc.perform(get("/admin/modules/payments").session(session))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("value=\"DELIVERED\"")))
+                .andExpect(content().string(containsString("paymentStatusForm")));
     }
 
     @Test

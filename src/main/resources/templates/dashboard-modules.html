@@ -5,10 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Shopcart - Management</title>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <style>
-        body { font-family: 'Plus Jakarta Sans', sans-serif; background: #f5f7fb; color: #1f2937; }
+        body { font-family: 'Plus Jakarta Sans', 'Noto Sans Khmer', sans-serif; background: #f5f7fb; color: #1f2937; }
         .layout { min-height: 100vh; display: flex; }
         .sidebar { width: 250px; flex: 0 0 250px; background: #fff; border-right: 1px solid #e6eaf0; padding: 22px 14px; }
         .brand { color: #07875d; font-weight: 800; font-size: 1.15rem; padding: 4px 12px 22px; }
@@ -41,12 +42,15 @@
             <a class="nav-link" th:href="@{/orders}"><i class="bi bi-receipt me-2"></i>Orders</a>
             <a class="nav-link" th:href="@{/cart}" target="_blank"><i class="bi bi-cart3 me-2"></i>Shopping cart</a>
         </nav>
+        <div class="side-title">AI &amp; Analytics</div>
+        <nav class="nav flex-column">
+            <a class="nav-link" th:href="@{/admin/ml-forecast}"><i class="bi bi-graph-up-arrow me-2"></i>ML.NET Forecast</a>
+        </nav>
         <div class="side-title">Management modules</div>
         <nav class="nav flex-column">
             <a class="nav-link" th:href="@{/admin/modules/customers}" th:classappend="${module == 'customers'} ? ' active'"><i class="bi bi-people me-2"></i>Customers</a>
             <a class="nav-link" th:href="@{/admin/modules/payments}" th:classappend="${module == 'payments'} ? ' active'"><i class="bi bi-credit-card me-2"></i>Payments</a>
             <a class="nav-link" th:href="@{/admin/modules/auctions}" th:classappend="${module == 'auctions'} ? ' active'"><i class="bi bi-hammer me-2"></i>Auctions</a>
-            <a class="nav-link" th:href="@{/admin/modules/bids}" th:classappend="${module == 'bids'} ? ' active'"><i class="bi bi-currency-dollar me-2"></i>Bids</a>
             <a class="nav-link" th:href="@{/admin/modules/winners}" th:classappend="${module == 'winners'} ? ' active'"><i class="bi bi-trophy me-2"></i>Auction winners</a>
             <a class="nav-link" th:href="@{/admin/modules/rest-api}" th:classappend="${module == 'rest-api'} ? ' active'"><i class="bi bi-braces me-2"></i>REST API</a>
         </nav>
@@ -69,9 +73,12 @@
                 <div class="small muted">Store management / <span th:text="${module}">module</span></div>
                 <h1 class="h3 fw-bold mb-0" th:text="${#strings.capitalize(module == 'rest-api' ? 'REST API' : module)}">Module</h1>
             </div>
-            <a class="btn btn-outline-success rounded-pill" th:href="@{/shop}" target="_blank">
-                <i class="bi bi-shop me-1"></i>View store
-            </a>
+            <div class="d-flex align-items-center gap-2">
+                <div data-admin-lang-switcher></div>
+                <a class="btn btn-outline-success rounded-pill" th:href="@{/shop}" target="_blank">
+                    <i class="bi bi-shop me-1"></i>View store
+                </a>
+            </div>
         </header>
 
         <div id="moduleMessage" class="alert d-none" role="alert"></div>
@@ -232,27 +239,42 @@
                 <div class="col-md-2"><label class="form-label small">Amount</label><input id="paymentAmount" type="number" step="0.01" min="0.01" class="form-control" required></div>
                 <div class="col-md-2"><label class="form-label small">Reference</label><input id="paymentReference" class="form-control" maxlength="100"></div>
                 <div class="col-md-2"><label class="form-label small">Status</label>
-                    <select id="paymentRecordStatus" class="form-select"><option>PENDING</option><option>PAID</option><option>FAILED</option><option>REFUNDED</option></select>
+                    <select id="paymentRecordStatus" class="form-select">
+                        <option value="PENDING">PENDING</option>
+                        <option value="PAID">PAID</option>
+                        <option value="DELIVERED">DELIVERED</option>
+                        <option value="FAILED">FAILED</option>
+                        <option value="REFUNDED">REFUNDED</option>
+                    </select>
                 </div>
-                <div class="col-12"><button class="btn btn-primary" type="submit">Record payment</button></div>
+                <div class="col-12"><button class="btn btn-primary" type="submit" id="recordPaymentBtn">Record payment</button></div>
             </form>
             <div class="table-responsive">
-                <table class="table table-hover">
-                    <thead><tr><th>Order ID</th><th>Provider</th><th>Reference</th><th>Amount</th><th>Status</th><th>Update status</th></tr></thead>
+                <table class="table table-hover align-middle">
+                    <thead><tr><th>Order</th><th>Provider</th><th>Reference</th><th>Amount</th><th>Status</th><th>Update status</th></tr></thead>
                     <tbody>
                     <tr th:if="${#lists.isEmpty(managedPayments)}"><td colspan="6" class="text-center muted py-4">No payment records yet.</td></tr>
-                    <tr th:each="payment : ${managedPayments}" th:attr="data-provider=${payment.provider}">
-                        <td th:text="${payment.orderId}">1</td><td th:text="${payment.provider}">COD</td>
-                        <td th:text="${payment.reference != null ? payment.reference : '-'}">-</td>
-                        <td th:text="${'$' + payment.amount}">$0.00</td>
-                        <td><span class="badge text-bg-light border" th:text="${payment.status}">PENDING</span></td>
+                    <tr th:each="payment : ${managedPayments}"
+                        th:with="linkedOrder=${ordersById != null ? ordersById[payment.orderId] : null},
+                                 badgeClass=${payment.status == 'PAID' or payment.status == 'DELIVERED'} ? 'text-bg-success' : (${payment.status == 'PENDING' or payment.status == 'UNPAID'} ? 'text-bg-warning' : (${payment.status == 'FAILED' or payment.status == 'CANCELLED' or payment.status == 'EXPIRED'} ? 'text-bg-danger' : 'text-bg-secondary'))"
+                        th:attr="data-payment-id=${payment.id},data-provider=${payment.provider},data-current-status=${payment.status}">
                         <td>
-                            <form class="paymentStatusForm d-flex gap-1" th:attr="data-id=${payment.id}">
-                                <select class="form-select form-select-sm paymentStatusSelect">
+                            <div class="fw-semibold" th:text="${linkedOrder != null ? linkedOrder.orderNumber : '#' + payment.orderId}">#1</div>
+                            <div class="small muted" th:if="${linkedOrder != null}" th:text="${linkedOrder.customerName}">Customer</div>
+                        </td>
+                        <td><span class="badge text-bg-light border" th:text="${payment.provider}">COD</span></td>
+                        <td class="small" th:text="${payment.reference != null and !#strings.isEmpty(payment.reference) ? payment.reference : '-'}">-</td>
+                        <td class="fw-semibold" th:text="${'$' + #numbers.formatDecimal(payment.amount, 1, 'COMMA', 2, 'POINT')}">$0.00</td>
+                        <td><span class="badge rounded-pill payment-status-badge" th:classappend="${' ' + badgeClass}" th:text="${payment.status}">PENDING</span></td>
+                        <td>
+                            <form class="paymentStatusForm d-flex align-items-center gap-1" th:attr="data-id=${payment.id}">
+                                <select class="form-select form-select-sm paymentStatusSelect" style="min-width: 130px;">
                                     <option th:each="status : ${paymentStatuses}"
                                             th:value="${status}" th:text="${status}" th:selected="${payment.status == status}">PENDING</option>
                                 </select>
-                                <button class="btn btn-sm btn-outline-primary" type="submit" title="Update status"><i class="bi bi-check-lg"></i></button>
+                                <button class="btn btn-sm btn-outline-primary payment-save-btn d-inline-flex align-items-center justify-content-center" type="submit" title="Update status">
+                                    <i class="bi bi-check-lg"></i>
+                                </button>
                             </form>
                         </td>
                     </tr>
@@ -262,23 +284,42 @@
         </section>
 
         <section th:if="${module == 'auctions'}" class="card p-3 p-lg-4">
-            <div class="mb-3">
-                <h2 class="h5 fw-bold mb-1">Product auctions</h2>
-                <div class="small muted">Auctions open at their start time and automatically close &amp; award the highest bidder at their end time. You can also close an open auction early before it ends.</div>
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div>
+                    <h2 class="h5 fw-bold mb-1">Product auctions</h2>
+                    <div class="small muted">Auctions open at their start time and automatically close &amp; award the highest bidder at their end time. You can also close an open auction early before it ends.</div>
+                </div>
+                <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill px-3 py-1 small">
+                    <i class="bi bi-broadcast me-1"></i>Live Bidding Updates Active
+                </span>
             </div>
-            <form id="auctionForm" class="row g-2 p-3 mb-4 bg-light rounded-3"
+            <form id="auctionForm" class="row g-3 p-3 mb-4 bg-light rounded-3 align-items-end"
                   th:attr="data-server-now=${serverNowIso},data-server-zone=${serverZoneId}">
                 <input type="hidden" id="auctionId">
-                <div class="col-md-4"><label class="form-label small">Product</label>
+                <div class="col-lg-4 col-md-6">
+                    <label class="form-label small" for="auctionProduct">Product</label>
                     <select id="auctionProduct" class="form-select" required>
                         <option value="">Select product</option>
                         <option th:each="product : ${products}" th:value="${product.id}"
+                                th:attr="data-image-url=${product.imageUrl},data-price=${product.price},data-name=${product.name}"
                                 th:text="${product.name + ' — $' + product.price}">Product</option>
                     </select>
                 </div>
-                <div class="col-md-2"><label class="form-label small">Starting price</label><input id="auctionPrice" type="number" min="0.01" step="0.01" class="form-control" required></div>
-                <div class="col-md-3"><label class="form-label small">Starts at</label><input id="auctionStartsAt" type="datetime-local" class="form-control" required></div>
-                <div class="col-md-3"><label class="form-label small">Ends at</label><input id="auctionEndsAt" type="datetime-local" class="form-control" required></div>
+                <div class="col-lg-2 col-md-6">
+                    <div class="d-flex align-items-center gap-2 p-2 bg-white border rounded-3" style="min-height: 58px;">
+                        <div id="auctionProductPreviewBox" class="rounded-2 bg-light border d-flex align-items-center justify-content-center flex-shrink-0 overflow-hidden" style="width: 44px; height: 44px;">
+                            <img id="auctionProductPreviewImg" src="" alt="Preview" class="w-100 h-100 object-fit-contain d-none">
+                            <i id="auctionProductPreviewIcon" class="bi bi-image text-secondary"></i>
+                        </div>
+                        <div class="overflow-hidden">
+                            <div id="auctionProductPreviewName" class="small fw-semibold text-truncate">Preview</div>
+                            <div id="auctionProductPreviewPrice" class="text-muted" style="font-size: 0.75rem;">Select a product</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-2 col-md-4"><label class="form-label small" for="auctionPrice">Starting price</label><input id="auctionPrice" type="number" min="0.01" step="0.01" class="form-control" required></div>
+                <div class="col-lg-2 col-md-4"><label class="form-label small" for="auctionStartsAt">Starts at</label><input id="auctionStartsAt" type="datetime-local" class="form-control" required></div>
+                <div class="col-lg-2 col-md-4"><label class="form-label small" for="auctionEndsAt">Ends at</label><input id="auctionEndsAt" type="datetime-local" class="form-control" required></div>
                 <div class="col-12 d-flex flex-wrap align-items-center justify-content-between gap-2">
                     <div class="d-flex gap-2">
                         <button class="btn btn-primary" type="submit" id="auctionSubmit">Create auction</button>
@@ -299,18 +340,37 @@
                 </div>
             </form>
             <div class="table-responsive">
-                <table class="table table-hover">
-                    <thead><tr><th>ID</th><th>Product</th><th>Starting</th><th>Current</th><th>Starts</th><th>Ends</th><th>Status</th><th>Actions</th></tr></thead>
+                <table class="table table-hover align-middle" id="adminAuctionsTable">
+                    <thead><tr><th>ID</th><th>Product</th><th>Starting</th><th>Current Bid</th><th>Bids</th><th>Highest Bidder</th><th>Starts</th><th>Ends</th><th>Status</th><th>Actions</th></tr></thead>
                     <tbody>
-                    <tr th:if="${#lists.isEmpty(managedAuctions)}"><td colspan="8" class="text-center muted py-4">No auctions yet.</td></tr>
+                    <tr th:if="${#lists.isEmpty(managedAuctions)}"><td colspan="10" class="text-center muted py-4">No auctions yet.</td></tr>
                     <tr th:each="auction : ${managedAuctions}"
-                        th:attr="data-id=${auction.id},data-product-id=${auction.productId},data-starting=${auction.startingPrice},data-starts=${auction.startsAt},data-ends=${auction.endsAt}">
+                        th:with="prodImg=${productImagesById != null ? productImagesById[auction.productId] : null},
+                                 prodName=${productNamesById != null and productNamesById[auction.productId] != null ? productNamesById[auction.productId] : 'Product #' + auction.productId},
+                                 bidCount=${bidCountByAuctionId != null ? bidCountByAuctionId.getOrDefault(auction.id, 0) : 0},
+                                 topBidder=${highestBidderByAuctionId != null ? highestBidderByAuctionId[auction.id] : null}"
+                        th:attr="data-id=${auction.id},data-auction-row-id=${auction.id},data-product-id=${auction.productId},data-starting=${auction.startingPrice},data-starts=${auction.startsAt},data-ends=${auction.endsAt}">
                         <td th:text="${auction.id}">1</td>
-                        <td th:text="${productNamesById != null and productNamesById[auction.productId] != null ? productNamesById[auction.productId] : 'Product #' + auction.productId}">Product</td>
-                        <td th:text="${'$' + auction.startingPrice}">$0</td><td th:text="${'$' + auction.currentPrice}">$0</td>
-                        <td th:text="${#temporals.format(auction.startsAt, 'yyyy-MM-dd HH:mm')}">start</td>
-                        <td th:text="${#temporals.format(auction.endsAt, 'yyyy-MM-dd HH:mm')}">end</td>
-                        <td><span class="badge text-bg-light border" th:text="${auction.status}">ACTIVE</span></td>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="rounded-2 bg-light border d-flex align-items-center justify-content-center flex-shrink-0 overflow-hidden" style="width: 42px; height: 42px;">
+                                    <img th:if="${prodImg != null and !#strings.isEmpty(prodImg)}" th:src="${prodImg}" th:alt="${prodName}" class="w-100 h-100 object-fit-contain">
+                                    <i th:if="${prodImg == null or #strings.isEmpty(prodImg)}" class="bi bi-box-seam text-secondary"></i>
+                                </div>
+                                <span class="fw-semibold" th:text="${prodName}">Product</span>
+                            </div>
+                        </td>
+                        <td th:text="${'$' + #numbers.formatDecimal(auction.startingPrice, 1, 'COMMA', 2, 'POINT')}">$0.00</td>
+                        <td class="fw-bold text-success admin-auction-current" th:text="${'$' + #numbers.formatDecimal(auction.currentPrice, 1, 'COMMA', 2, 'POINT')}">$0.00</td>
+                        <td><span class="badge text-bg-light border admin-auction-bids" th:text="${bidCount}">0</span></td>
+                        <td class="small admin-auction-highest-bidder" th:text="${topBidder != null ? topBidder : 'No bids'}">No bids</td>
+                        <td class="small" th:text="${#temporals.format(auction.startsAt, 'yyyy-MM-dd HH:mm')}">start</td>
+                        <td class="small" th:text="${#temporals.format(auction.endsAt, 'yyyy-MM-dd HH:mm')}">end</td>
+                        <td>
+                            <span class="badge rounded-pill admin-auction-status"
+                                  th:classappend="${auction.status == 'ACTIVE'} ? ' text-bg-success' : (${auction.status == 'SCHEDULED'} ? ' text-bg-warning' : ' text-bg-secondary')"
+                                  th:text="${auction.status}">ACTIVE</span>
+                        </td>
                         <td class="text-nowrap">
                             <a class="btn btn-sm btn-outline-secondary" th:href="@{/auctions/{id}(id=${auction.id})}" target="_blank" title="View auction"><i class="bi bi-box-arrow-up-right"></i></a>
                             <button type="button" class="btn btn-sm btn-outline-success publish-auction" th:if="${auction.status == 'SCHEDULED'}" th:attr="data-id=${auction.id}" title="Publish now"><i class="bi bi-broadcast"></i> Publish</button>
@@ -324,51 +384,56 @@
             </div>
         </section>
 
-        <section th:if="${module == 'bids'}" class="card p-3 p-lg-4">
-            <div class="mb-3">
-                <h2 class="h5 fw-bold mb-1">Bidding management</h2>
-                <div class="small muted">Review all bids or place a bid on behalf of the signed-in administrator.</div>
-            </div>
-            <form id="bidForm" class="row g-2 p-3 mb-4 bg-light rounded-3">
-                <div class="col-md-6"><label class="form-label small">Auction</label>
-                    <select id="bidAuction" class="form-select" required>
-                        <option value="">Select an open auction</option>
-                        <option th:each="auction : ${managedAuctions}" th:if="${auction.status != 'ENDED'}"
-                                th:value="${auction.id}" th:text="${'Auction #' + auction.id + ' — current $' + auction.currentPrice}">Auction</option>
-                    </select>
-                </div>
-                <div class="col-md-3"><label class="form-label small">Bid amount</label><input id="bidAmount" type="number" step="0.01" min="0.01" class="form-control" required></div>
-                <div class="col-md-3 d-flex align-items-end"><button class="btn btn-primary" type="submit">Place bid</button></div>
-            </form>
-            <div class="table-responsive">
-                <table class="table table-hover">
-                    <thead><tr><th>Bid ID</th><th>Auction</th><th>Bidder user ID</th><th>Amount</th><th>Placed</th></tr></thead>
-                    <tbody>
-                    <tr th:if="${#lists.isEmpty(managedBids)}"><td colspan="5" class="text-center muted py-4">No bids yet.</td></tr>
-                    <tr th:each="bid : ${managedBids}">
-                        <td th:text="${bid.id}">1</td><td th:text="${bid.auctionId}">1</td>
-                        <td th:text="${bid.userId}">1</td><td th:text="${'$' + bid.amount}">$0</td>
-                        <td th:text="${bid.createdAt}">date</td>
-                    </tr>
-                    </tbody>
-                </table>
-            </div>
-        </section>
-
         <section th:if="${module == 'winners'}" class="card p-3 p-lg-4">
             <div class="mb-3">
                 <h2 class="h5 fw-bold mb-1">Auction winners</h2>
                 <div class="small muted">Winner records are awarded automatically when an auction ends or an administrator closes it.</div>
             </div>
             <div class="table-responsive">
-                <table class="table table-hover">
-                    <thead><tr><th>Auction</th><th>Winning bid</th><th>Winner user ID</th><th>Amount</th><th>Awarded at</th></tr></thead>
+                <table class="table table-hover align-middle">
+                    <thead><tr><th>Won Item</th><th>Winner</th><th>Winning Bid</th><th>Amount</th><th>Awarded at</th></tr></thead>
                     <tbody>
                     <tr th:if="${#lists.isEmpty(managedWinners)}"><td colspan="5" class="text-center muted py-4">No winners have been recorded.</td></tr>
-                    <tr th:each="winner : ${managedWinners}">
-                        <td th:text="${winner.auctionId}">1</td><td th:text="${winner.bidId}">1</td>
-                        <td th:text="${winner.userId}">1</td><td th:text="${'$' + winner.amount}">$0</td>
-                        <td th:text="${winner.awardedAt}">date</td>
+                    <tr th:each="winner : ${managedWinners}"
+                        th:with="wUser=${winnerUsersById != null ? winnerUsersById[winner.userId] : null},
+                                 wAuction=${winnerAuctionsById != null ? winnerAuctionsById[winner.auctionId] : null},
+                                 wProduct=${wAuction != null and winnerProductsById != null ? winnerProductsById[wAuction.productId] : null},
+                                 displayName=${wUser != null and wUser.fullName != null and !#strings.isEmpty(wUser.fullName) ? wUser.fullName : (wUser != null ? '@' + wUser.username : 'User #' + winner.userId)},
+                                 initials=${wUser != null and wUser.username != null and #strings.length(wUser.username) > 0 ? #strings.toUpperCase(#strings.substring(wUser.username, 0, 1)) : 'U'}">
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="rounded-2 bg-light border d-flex align-items-center justify-content-center flex-shrink-0 overflow-hidden" style="width: 44px; height: 44px;">
+                                    <img th:if="${wProduct != null and wProduct.imageUrl != null and !#strings.isEmpty(wProduct.imageUrl)}"
+                                         th:src="${wProduct.imageUrl}" th:alt="${wProduct.name}" class="w-100 h-100 object-fit-contain">
+                                    <i th:if="${wProduct == null or wProduct.imageUrl == null or #strings.isEmpty(wProduct.imageUrl)}" class="bi bi-trophy text-warning"></i>
+                                </div>
+                                <div>
+                                    <div class="fw-semibold" th:text="${wProduct != null ? wProduct.name : 'Auction #' + winner.auctionId}">Won Product</div>
+                                    <div class="small muted" th:text="${'Auction #' + winner.auctionId}">Auction #1</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <img th:if="${wUser != null and wUser.profileImageUrl != null and !#strings.isEmpty(wUser.profileImageUrl)}"
+                                     th:src="${wUser.profileImageUrl}" th:alt="${displayName}"
+                                     class="rounded-circle object-fit-cover border flex-shrink-0" style="width: 36px; height: 36px;">
+                                <span th:if="${wUser == null or wUser.profileImageUrl == null or #strings.isEmpty(wUser.profileImageUrl)}"
+                                      class="rounded-circle bg-success bg-opacity-10 text-success fw-bold d-inline-flex align-items-center justify-content-center flex-shrink-0 border"
+                                      style="width: 36px; height: 36px; font-size: 0.85rem;"
+                                      th:text="${initials}">U</span>
+                                <div>
+                                    <div class="fw-semibold" th:text="${displayName}">Winner</div>
+                                    <div class="small muted">
+                                        <span th:if="${wUser != null and wUser.email != null}" th:text="${wUser.email + ' · '}">email</span>
+                                        <span th:text="${'ID #' + winner.userId}">ID #1</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                        <td><span class="badge text-bg-light border" th:text="${'Bid #' + winner.bidId}">Bid #1</span></td>
+                        <td class="fw-bold text-success" th:text="${'$' + #numbers.formatDecimal(winner.amount, 1, 'COMMA', 2, 'POINT')}">$0.00</td>
+                        <td class="small muted" th:text="${winner.awardedAt != null ? #temporals.format(winner.awardedAt, 'yyyy-MM-dd HH:mm') : '-'}">date</td>
                     </tr>
                     </tbody>
                 </table>
@@ -401,16 +466,53 @@
         </section>
     </main>
 </div>
+<div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1100;">
+    <div id="adminModuleToast" class="toast align-items-center text-bg-dark border-0 shadow-lg rounded-4" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="d-flex">
+            <div class="toast-body d-flex align-items-center gap-2">
+                <i id="adminModuleToastIcon" class="bi bi-check-circle-fill text-success fs-5"></i>
+                <span id="adminModuleToastMsg">Saved!</span>
+            </div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
     const messageBox = document.getElementById('moduleMessage');
+    const toastEl = document.getElementById('adminModuleToast');
+    const moduleToast = (toastEl && window.bootstrap && window.bootstrap.Toast)
+        ? new window.bootstrap.Toast(toastEl, { delay: 3500 })
+        : null;
+
+    function showToastFeedback(message, isError) {
+        if (!moduleToast) return;
+        const msgEl = document.getElementById('adminModuleToastMsg');
+        const iconEl = document.getElementById('adminModuleToastIcon');
+        if (msgEl) msgEl.textContent = message;
+        if (iconEl) {
+            iconEl.className = isError
+                ? 'bi bi-exclamation-triangle-fill text-danger fs-5'
+                : 'bi bi-check-circle-fill text-success fs-5';
+        }
+        moduleToast.show();
+    }
+
     function showMessage(message, isError) {
         messageBox.textContent = message;
         messageBox.className = 'alert ' + (isError ? 'alert-danger' : 'alert-success');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        showToastFeedback(message, isError);
+        if (isError) {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
     }
 
     async function sendApi(url, method, body) {
         const options = { method: method, credentials: 'same-origin', headers: {} };
+        const xsrfMatch = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
+        if (xsrfMatch && method !== 'GET') {
+            options.headers['X-XSRF-TOKEN'] = decodeURIComponent(xsrfMatch[1]);
+        }
         if (body !== undefined) {
             options.headers['Content-Type'] = 'application/json';
             options.body = JSON.stringify(body);
@@ -541,19 +643,28 @@
         const paymentOrder = document.getElementById('paymentOrder');
         if (paymentOrder) {
             const statusControl = document.getElementById('paymentRecordStatus');
+            const badgeClassForPaymentStatus = function (st) {
+                const upper = String(st || '').toUpperCase();
+                if (upper === 'PAID' || upper === 'DELIVERED') return 'badge rounded-pill payment-status-badge text-bg-success';
+                if (upper === 'PENDING' || upper === 'UNPAID') return 'badge rounded-pill payment-status-badge text-bg-warning';
+                if (upper === 'FAILED' || upper === 'CANCELLED' || upper === 'EXPIRED') return 'badge rounded-pill payment-status-badge text-bg-danger';
+                return 'badge rounded-pill payment-status-badge text-bg-secondary';
+            };
             function updatePaymentDefaults() {
                 const option = paymentOrder.selectedOptions[0];
+                if (!option) return;
                 document.getElementById('paymentProvider').value = option.dataset.provider || '';
                 document.getElementById('paymentAmount').value = option.dataset.amount || '';
-                const cash = option.dataset.provider === 'COD';
-                Array.from(statusControl.options).forEach(function (statusOption) {
-                    statusOption.disabled = !cash && statusOption.value !== 'PENDING';
-                });
-                if (!cash) statusControl.value = 'PENDING';
             }
             paymentOrder.addEventListener('change', updatePaymentDefaults);
             document.getElementById('paymentForm').addEventListener('submit', async function (event) {
                 event.preventDefault();
+                const btn = document.getElementById('recordPaymentBtn');
+                const origText = btn ? btn.innerHTML : 'Record payment';
+                if (btn) {
+                    btn.disabled = true;
+                    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Saving...';
+                }
                 try {
                     await sendApi('/api/payments', 'POST', {
                         orderId: Number(paymentOrder.value),
@@ -562,29 +673,94 @@
                         amount: Number(document.getElementById('paymentAmount').value),
                         status: statusControl.value
                     });
-                    window.location.reload();
-                } catch (error) { showMessage(error.message, true); }
+                    showMessage('Payment recorded successfully.', false);
+                    window.setTimeout(function () { window.location.reload(); }, 600);
+                } catch (error) {
+                    showMessage(error.message, true);
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.innerHTML = origText;
+                    }
+                }
             });
             document.querySelectorAll('.paymentStatusForm').forEach(function (form) {
+                const row = form.closest('tr');
                 const select = form.querySelector('.paymentStatusSelect');
-                const cash = form.closest('tr').dataset.provider === 'COD';
-                Array.from(select.options).forEach(function (statusOption) {
-                    statusOption.disabled = !cash && statusOption.value !== 'PENDING';
-                });
+                const saveBtn = form.querySelector('.payment-save-btn');
+                const statusBadge = row ? row.querySelector('.payment-status-badge') : null;
+                Array.from(select.options).forEach(function (opt) { opt.disabled = false; });
+
                 form.addEventListener('submit', async function (event) {
                     event.preventDefault();
+                    const prevStatus = (row && row.dataset.currentStatus) ? row.dataset.currentStatus : select.value;
+                    const nextStatus = select.value;
+                    const origBtnHtml = saveBtn ? saveBtn.innerHTML : '<i class="bi bi-check-lg"></i>';
+                    if (saveBtn) {
+                        saveBtn.disabled = true;
+                        saveBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+                    }
+                    select.disabled = true;
                     try {
                         await sendApi('/api/payments/' + form.dataset.id + '/status', 'PUT', {
-                            status: select.value
+                            status: nextStatus
                         });
-                        window.location.reload();
-                    } catch (error) { showMessage(error.message, true); }
+                        const fresh = await sendApi('/api/payments/' + form.dataset.id, 'GET');
+                        const persistedStatus = (fresh && fresh.status) ? fresh.status : nextStatus;
+                        select.value = persistedStatus;
+                        if (row) row.dataset.currentStatus = persistedStatus;
+                        if (statusBadge) {
+                            statusBadge.textContent = persistedStatus;
+                            statusBadge.className = badgeClassForPaymentStatus(persistedStatus);
+                        }
+                        showMessage('Payment status updated to ' + persistedStatus + '.', false);
+                        if (window.AdminI18n) window.AdminI18n.apply();
+                    } catch (error) {
+                        select.value = prevStatus;
+                        showMessage(error.message, true);
+                    } finally {
+                        select.disabled = false;
+                        if (saveBtn) {
+                            saveBtn.disabled = false;
+                            saveBtn.innerHTML = origBtnHtml;
+                        }
+                    }
                 });
             });
         }
 
         const auctionForm = document.getElementById('auctionForm');
         if (auctionForm) {
+            const auctionProductSelect = document.getElementById('auctionProduct');
+            const previewImg = document.getElementById('auctionProductPreviewImg');
+            const previewIcon = document.getElementById('auctionProductPreviewIcon');
+            const previewName = document.getElementById('auctionProductPreviewName');
+            const previewPrice = document.getElementById('auctionProductPreviewPrice');
+
+            const updateAuctionProductPreview = function () {
+                if (!auctionProductSelect) return;
+                const opt = auctionProductSelect.selectedOptions[0];
+                const imgUrl = opt && opt.value ? (opt.dataset.imageUrl || '') : '';
+                const pName = opt && opt.value ? (opt.dataset.name || opt.textContent) : 'Preview';
+                const pPrice = opt && opt.value && opt.dataset.price ? ('$' + Number(opt.dataset.price).toFixed(2)) : 'Select a product';
+                if (previewName) previewName.textContent = pName;
+                if (previewPrice) previewPrice.textContent = pPrice;
+                if (previewImg && previewIcon) {
+                    if (imgUrl) {
+                        previewImg.src = imgUrl;
+                        previewImg.classList.remove('d-none');
+                        previewIcon.classList.add('d-none');
+                    } else {
+                        previewImg.src = '';
+                        previewImg.classList.add('d-none');
+                        previewIcon.classList.remove('d-none');
+                    }
+                }
+            };
+            if (auctionProductSelect) {
+                auctionProductSelect.addEventListener('change', updateAuctionProductPreview);
+                updateAuctionProductPreview();
+            }
+
             const pageLoadedAt = Date.now();
             const parseServerNow = function () {
                 const raw = auctionForm.dataset.serverNow;
@@ -624,6 +800,7 @@
                 document.getElementById('auctionId').value = '';
                 document.getElementById('auctionSubmit').textContent = 'Create auction';
                 setDefaultAuctionDates();
+                updateAuctionProductPreview();
             };
             document.getElementById('auctionCancelEdit').addEventListener('click', clearAuction);
             document.querySelectorAll('.edit-auction').forEach(function (button) {
@@ -631,6 +808,7 @@
                     const row = button.closest('tr');
                     document.getElementById('auctionId').value = row.dataset.id;
                     document.getElementById('auctionProduct').value = row.dataset.productId;
+                    updateAuctionProductPreview();
                     document.getElementById('auctionPrice').value = row.dataset.starting;
                     document.getElementById('auctionStartsAt').value = row.dataset.starts.slice(0, 16);
                     document.getElementById('auctionEndsAt').value = row.dataset.ends.slice(0, 16);
@@ -682,22 +860,46 @@
                     }
                 });
             });
-        }
 
-        const bidForm = document.getElementById('bidForm');
-        if (bidForm) {
-            bidForm.addEventListener('submit', async function (event) {
-                event.preventDefault();
-                try {
-                    await sendApi('/api/auctions/' + document.getElementById('bidAuction').value + '/bids', 'POST', {
-                        amount: Number(document.getElementById('bidAmount').value)
-                    });
-                    window.location.reload();
-                } catch (error) { showMessage(error.message, true); }
-            });
+            // Live updates for admin auctions table (SSE + fallback polling)
+            const applyAdminAuctionUpdates = function (items) {
+                if (!Array.isArray(items)) return;
+                items.forEach(function (item) {
+                    const row = document.querySelector('#adminAuctionsTable tr[data-auction-row-id="' + item.id + '"]');
+                    if (!row) return;
+                    const currEl = row.querySelector('.admin-auction-current');
+                    if (currEl) {
+                        currEl.textContent = '$' + Number(item.currentPrice || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                    }
+                    const bidsEl = row.querySelector('.admin-auction-bids');
+                    if (bidsEl) bidsEl.textContent = String(item.totalBids ?? 0);
+                    const bidderEl = row.querySelector('.admin-auction-highest-bidder');
+                    if (bidderEl) bidderEl.textContent = item.highestBidderName || 'No bids';
+                    const statusEl = row.querySelector('.admin-auction-status');
+                    if (statusEl && item.status) {
+                        statusEl.textContent = item.status;
+                        statusEl.className = 'badge rounded-pill admin-auction-status ' + (
+                            item.status === 'ACTIVE' ? 'text-bg-success' :
+                            item.status === 'SCHEDULED' ? 'text-bg-warning' : 'text-bg-secondary'
+                        );
+                    }
+                });
+            };
+            if (typeof window.EventSource === 'function') {
+                const adminAuctionEs = new EventSource('/api/auctions/stream');
+                adminAuctionEs.addEventListener('snapshot', function (ev) { try { applyAdminAuctionUpdates(JSON.parse(ev.data)); } catch (e) {} });
+                adminAuctionEs.addEventListener('auctions-update', function (ev) { try { applyAdminAuctionUpdates(JSON.parse(ev.data)); } catch (e) {} });
+            }
+            window.setInterval(function () {
+                fetch('/api/auctions/live', { credentials: 'same-origin' })
+                    .then(function (r) { return r.ok ? r.json() : null; })
+                    .then(function (data) { if (data) applyAdminAuctionUpdates(data); })
+                    .catch(function () {});
+            }, 4000);
         }
     }
     wireMutationForms();
 </script>
+<script th:src="@{/js/admin-i18n.js}"></script>
 </body>
 </html>
