@@ -10,9 +10,13 @@ import com.example.myproject.twd.repository.CategoryRepository;
 import com.example.myproject.twd.repository.OrderRepository;
 import com.example.myproject.twd.repository.ProductRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.Test;
 
+import java.io.OutputStream;
 import java.math.BigDecimal;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -82,5 +86,108 @@ class MlNetForecastServiceTest {
         assertEquals(1, report.mlForecast().categoryForecasts().size());
         assertEquals("Laptop", report.mlForecast().categoryForecasts().get(0).categoryName());
         assertEquals(30, report.mlForecast().monthlyPoints().size()); // 18 hist + 12 forecast
+    }
+
+    @Test
+    void callsRemoteHttpServiceWhenConfigured() throws Exception {
+        OrderRepository orderRepo = mock(OrderRepository.class);
+        ProductRepository productRepo = mock(ProductRepository.class);
+        CategoryRepository categoryRepo = mock(CategoryRepository.class);
+
+        when(categoryRepo.findAll()).thenReturn(List.of());
+        when(productRepo.findAll()).thenReturn(List.of());
+        Order o = new Order();
+        o.setId(1L);
+        o.setStatus("COMPLETED");
+        o.setCreatedAt(LocalDateTime.of(2026, 6, 10, 12, 0));
+        o.setTotalAmount(new BigDecimal("250.00"));
+        when(orderRepo.findAllByOrderByCreatedAtDesc()).thenReturn(List.of(o));
+
+        String responseJson = """
+                {
+                  "engine": "ML.NET 4.0.2 (HTTP)",
+                  "algorithm": "ForecastBySsa",
+                  "executedAt": "2026-12-24T02:00:00Z",
+                  "nextMonth": {"month":"2026-07","predictedRevenue":300.0,"lowerBound":250.0,"upperBound":350.0,"predictedUnits":3,"predictedOrders":2,"momGrowthPercent":20.0},
+                  "nextYear": {"periodLabel":"2026-07 to 2027-06","predictedRevenue":3600.0,"lowerBound":3000.0,"upperBound":4200.0,"predictedUnits":36,"predictedOrders":24,"yoyGrowthPercent":15.0},
+                  "metrics": {"mae":10.0,"rmse":12.0,"mape":4.0,"r2":0.95,"trainingMonths":1,"dataPoints":1,"modelUsed":"SSA"},
+                  "monthlyPoints": [],
+                  "categoryForecasts": [],
+                  "productForecasts": []
+                }
+                """;
+
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/api/forecast", exchange -> {
+            byte[] bytes = responseJson.getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, bytes.length);
+            try (OutputStream os = exchange.getResponseBody()) {
+                os.write(bytes);
+            }
+        });
+        server.start();
+        try {
+            MlNetForecastService service = new MlNetForecastService(
+                    orderRepo,
+                    productRepo,
+                    categoryRepo,
+                    new ObjectMapper(),
+                    "http://127.0.0.1:" + server.getAddress().getPort(),
+                    "",
+                    2000,
+                    5000
+            );
+            SalesForecastReport report = service.generateForecast(null);
+            assertTrue(report.engineAvailable());
+            assertNull(report.engineMessage());
+            assertEquals("ML.NET 4.0.2 (HTTP)", report.mlForecast().engine());
+            assertEquals(300.0, report.mlForecast().nextMonth().predictedRevenue());
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    void returnsGracefulOfflineReportWhenRemoteServiceReturnsError() throws Exception {
+        OrderRepository orderRepo = mock(OrderRepository.class);
+        ProductRepository productRepo = mock(ProductRepository.class);
+        CategoryRepository categoryRepo = mock(CategoryRepository.class);
+
+        when(categoryRepo.findAll()).thenReturn(List.of());
+        when(productRepo.findAll()).thenReturn(List.of());
+        Order o = new Order();
+        o.setId(2L);
+        o.setStatus("COMPLETED");
+        o.setCreatedAt(LocalDateTime.of(2026, 8, 1, 9, 0));
+        o.setTotalAmount(new BigDecimal("420.00"));
+        when(orderRepo.findAllByOrderByCreatedAtDesc()).thenReturn(List.of(o));
+
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/api/forecast", exchange -> {
+            exchange.sendResponseHeaders(503, -1);
+            exchange.close();
+        });
+        server.start();
+        try {
+            MlNetForecastService service = new MlNetForecastService(
+                    orderRepo,
+                    productRepo,
+                    categoryRepo,
+                    new ObjectMapper(),
+                    "http://127.0.0.1:" + server.getAddress().getPort(),
+                    "",
+                    2000,
+                    5000
+            );
+            SalesForecastReport report = service.generateForecast(null);
+            assertFalse(report.engineAvailable());
+            assertNotNull(report.engineMessage());
+            assertTrue(report.engineMessage().contains("503"));
+            assertEquals(420.0, report.summary().historicalRevenue());
+            assertEquals(1, report.mlForecast().monthlyPoints().size());
+        } finally {
+            server.stop(0);
+        }
     }
 }

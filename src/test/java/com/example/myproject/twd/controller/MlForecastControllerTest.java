@@ -150,8 +150,45 @@ class MlForecastControllerTest {
 
         mockMvc.perform(get("/api/admin/ml-forecast").session(adminSession))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.engineAvailable").value(true))
                 .andExpect(jsonPath("$.mlForecast.nextMonth.predictedRevenue").value(8450.0))
                 .andExpect(jsonPath("$.mlForecast.nextYear.predictedRevenue").value(104500.0))
                 .andExpect(jsonPath("$.pipelineFlow.filteredOrders").value(320));
+    }
+
+    @Test
+    void apiReturnsGracefulOfflineStatusInsteadOf503WhenMlServiceOffline() throws Exception {
+        SalesForecastReport offlineReport = new SalesForecastReport(
+                new MlEngineResponse(
+                        "Unavailable",
+                        "ML.NET Service Offline",
+                        "2026-12-24T02:00:00Z",
+                        new NextMonthSummary("--", 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
+                        new NextYearSummary("--", 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
+                        new EvaluationMetrics(0.0, 0.0, 0.0, 0.0, 12, 12, "Offline"),
+                        List.of(),
+                        List.of(),
+                        List.of()
+                ),
+                sampleReport.summary(),
+                sampleReport.appliedFilters(),
+                sampleReport.availableFilters(),
+                List.of(),
+                List.of(),
+                new PipelineFlowStats(340, 320, 490, 12, 6, 48, 12, "Unavailable"),
+                false,
+                "ML.NET forecast service is not configured or offline. Set MLNET_SERVICE_URL."
+        );
+        when(forecastService.generateForecast(any())).thenReturn(offlineReport);
+
+        MockHttpSession adminSession = new MockHttpSession();
+        adminSession.setAttribute("username", "admin");
+        adminSession.setAttribute("userId", 1L);
+
+        mockMvc.perform(get("/api/admin/ml-forecast").session(adminSession))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.engineAvailable").value(false))
+                .andExpect(jsonPath("$.engineMessage").value("ML.NET forecast service is not configured or offline. Set MLNET_SERVICE_URL."))
+                .andExpect(jsonPath("$.summary.historicalRevenue").value(88400.0));
     }
 }

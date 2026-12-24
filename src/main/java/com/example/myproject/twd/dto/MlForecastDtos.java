@@ -177,6 +177,18 @@ public final class MlForecastDtos {
             AvailableFilters availableFilters,
             List<BreakdownItem> paymentBreakdown,
             List<BreakdownItem> statusBreakdown,
-            PipelineFlowStats pipelineFlow) {
+            PipelineFlowStats pipelineFlow,
+            boolean engineAvailable,
+            String engineMessage) {
+        public SalesForecastReport(
+                MlEngineResponse mlForecast,
+                SalesSummary summary,
+                SalesFilterRequest appliedFilters,
+                AvailableFilters availableFilters,
+                List<BreakdownItem> paymentBreakdown,
+                List<BreakdownItem> statusBreakdown,
+                PipelineFlowStats pipelineFlow) {
+            this(mlForecast, summary, appliedFilters, availableFilters, paymentBreakdown, statusBreakdown, pipelineFlow, true, null);
+        }
     }
 }

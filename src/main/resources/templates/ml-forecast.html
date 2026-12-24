@@ -393,12 +393,15 @@
         return prefix + Math.abs(num).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     };
 
-    function showAlert(msg, isError) {
+    function showAlert(msg, variant) {
         if (!msg) {
             els.alert.classList.add('d-none');
             return;
         }
-        els.alert.className = 'alert ' + (isError ? 'alert-danger' : 'alert-success');
+        const cls = variant === 'warning'
+            ? 'alert-warning'
+            : (variant === true || variant === 'danger' ? 'alert-danger' : 'alert-success');
+        els.alert.className = 'alert ' + cls;
         els.alert.textContent = msg;
         els.alert.classList.remove('d-none');
     }
@@ -488,6 +491,13 @@
         const nm = ml.nextMonth || {};
         const ny = ml.nextYear || {};
         const metrics = ml.metrics || {};
+
+        if (report.engineAvailable === false) {
+            showAlert(
+                report.engineMessage || 'ML.NET forecast service is currently offline or not configured. Showing historical database metrics only.',
+                'warning'
+            );
+        }
 
         populateFilterOptions(report.availableFilters || {}, report.appliedFilters);
 

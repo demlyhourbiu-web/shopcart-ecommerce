@@ -9,19 +9,27 @@ import com.example.myproject.twd.repository.CategoryRepository;
 import com.example.myproject.twd.repository.OrderRepository;
 import com.example.myproject.twd.repository.ProductRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.math.BigDecimal;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.time.YearMonth;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
@@ -33,19 +41,42 @@ public class MlNetForecastService {
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
     private final ObjectMapper objectMapper;
+    private final String configuredServiceUrl;
     private final String configuredDllPath;
+    private final RestClient restClient;
 
     public MlNetForecastService(
             OrderRepository orderRepository,
             ProductRepository productRepository,
             CategoryRepository categoryRepository,
             ObjectMapper objectMapper,
-            @Value("${app.mlnet.dll-path:../ml-forecaster/bin/Release/net10.0/Shopcart.MlForecaster.dll}") String configuredDllPath) {
+            String configuredDllPath) {
+        this(orderRepository, productRepository, categoryRepository, objectMapper, "", configuredDllPath, 5000, 30000);
+    }
+
+    @Autowired
+    public MlNetForecastService(
+            OrderRepository orderRepository,
+            ProductRepository productRepository,
+            CategoryRepository categoryRepository,
+            ObjectMapper objectMapper,
+            @Value("${app.mlnet.service-url:}") String configuredServiceUrl,
+            @Value("${app.mlnet.dll-path:../ml-forecaster/bin/Release/net10.0/Shopcart.MlForecaster.dll}") String configuredDllPath,
+            @Value("${app.mlnet.connect-timeout-ms:5000}") int connectTimeoutMs,
+            @Value("${app.mlnet.read-timeout-ms:30000}") int readTimeoutMs) {
         this.orderRepository = orderRepository;
         this.productRepository = productRepository;
         this.categoryRepository = categoryRepository;
         this.objectMapper = objectMapper;
-        this.configuredDllPath = configuredDllPath;
+        this.configuredServiceUrl = configuredServiceUrl == null ? "" : configuredServiceUrl.trim();
+        this.configuredDllPath = configuredDllPath == null ? "" : configuredDllPath.trim();
+
+        SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
+        requestFactory.setConnectTimeout(Math.max(1000, connectTimeoutMs));
+        requestFactory.setReadTimeout(Math.max(2000, readTimeoutMs));
+        this.restClient = RestClient.builder()
+                .requestFactory(requestFactory)
+                .build();
     }
 
     @Transactional(readOnly = true)
@@ -233,7 +264,16 @@ public class MlNetForecastService {
                 productInputs
         );
 
-        MlEngineResponse mlResponse = invokeMlNetEngine(engineRequest);
+        MlEngineResponse mlResponse;
+        boolean engineAvailable = true;
+        String engineMessage = null;
+        try {
+            mlResponse = invokeMlNetEngine(engineRequest);
+        } catch (MlNetUnavailableException ex) {
+            engineAvailable = false;
+            engineMessage = ex.getMessage();
+            mlResponse = buildOfflineResponse(monthlyHistory);
+        }
 
         double avgOrderValue = totalOrders > 0 ? round2(totalRevenue / totalOrders) : 0.0;
         SalesSummary summary = new SalesSummary(
@@ -273,21 +313,67 @@ public class MlNetForecastService {
                 availableFilters,
                 paymentBreakdown,
                 statusBreakdown,
-                pipelineFlow
+                pipelineFlow,
+                engineAvailable,
+                engineMessage
         );
     }
 
     protected MlEngineResponse invokeMlNetEngine(MlEngineRequest request) {
+        String normalizedBaseUrl = normalizeServiceUrl(configuredServiceUrl);
         Path dllPath = resolveMlNetDllPath();
-        if (dllPath == null) {
-            throw new ResponseStatusException(
-                    HttpStatus.SERVICE_UNAVAILABLE,
-                    "ML.NET forecaster binary not found. Please build ml-forecaster/Shopcart.MlForecaster.csproj first.");
+
+        if (!normalizedBaseUrl.isEmpty()) {
+            try {
+                return invokeRemoteService(normalizedBaseUrl, request);
+            } catch (MlNetUnavailableException remoteFailure) {
+                if (isLocalLoopbackUrl(normalizedBaseUrl)
+                        && !(remoteFailure.getCause() instanceof RestClientResponseException)
+                        && dllPath != null) {
+                    return invokeLocalDll(dllPath, request);
+                }
+                throw remoteFailure;
+            }
         }
 
+        if (dllPath != null) {
+            return invokeLocalDll(dllPath, request);
+        }
+
+        throw new MlNetUnavailableException(
+                "ML.NET forecast service is not configured or offline. Set MLNET_SERVICE_URL in Railway Variables to your deployed ml-forecaster service URL.");
+    }
+
+    private MlEngineResponse invokeRemoteService(String baseUrl, MlEngineRequest request) {
+        String endpoint = baseUrl + "/api/forecast";
+        try {
+            MlEngineResponse response = restClient.post()
+                    .uri(endpoint)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .accept(MediaType.APPLICATION_JSON)
+                    .body(request)
+                    .retrieve()
+                    .body(MlEngineResponse.class);
+            if (response == null) {
+                throw new MlNetUnavailableException(
+                        "ML.NET forecast service returned an empty response from " + baseUrl + ". Showing historical metrics only.");
+            }
+            return response;
+        } catch (RestClientResponseException ex) {
+            throw new MlNetUnavailableException(
+                    "ML.NET forecast service returned HTTP " + ex.getStatusCode().value() + ". Showing historical metrics only.",
+                    ex);
+        } catch (RestClientException ex) {
+            throw new MlNetUnavailableException(
+                    "ML.NET forecast service is currently unreachable (" + baseUrl + "). Please verify the ml-forecaster service is running.",
+                    ex);
+        }
+    }
+
+    private MlEngineResponse invokeLocalDll(Path dllPath, MlEngineRequest request) {
         try {
             String requestJson = objectMapper.writeValueAsString(request);
-            ProcessBuilder pb = new ProcessBuilder("dotnet", dllPath.toString());
+            ProcessBuilder pb = new ProcessBuilder("dotnet", dllPath.toString(), "--cli");
             pb.redirectErrorStream(false);
             Process process = pb.start();
 
@@ -320,7 +406,7 @@ public class MlNetForecastService {
 
             if (!finished) {
                 process.destroyForcibly();
-                throw new ResponseStatusException(HttpStatus.GATEWAY_TIMEOUT, "ML.NET forecasting timed out");
+                throw new MlNetUnavailableException("ML.NET forecasting timed out after 60s. Showing historical metrics only.");
             }
 
             String stdout = stdoutBuf.toString(StandardCharsets.UTF_8).trim();
@@ -333,23 +419,82 @@ public class MlNetForecastService {
             }
 
             return objectMapper.readValue(stdout, MlEngineResponse.class);
-        } catch (ResponseStatusException e) {
+        } catch (ResponseStatusException | MlNetUnavailableException e) {
             throw e;
         } catch (Exception e) {
-            throw new ResponseStatusException(
-                    HttpStatus.INTERNAL_SERVER_ERROR,
-                    "Unable to run ML.NET forecast engine: " + e.getMessage(),
+            throw new MlNetUnavailableException(
+                    "Unable to run local ML.NET forecast engine: " + e.getMessage(),
                     e);
         }
     }
 
-    private Path resolveMlNetDllPath() {
-        List<Path> candidates = List.of(
-                Path.of(configuredDllPath).toAbsolutePath().normalize(),
-                Path.of("ml-forecaster/bin/Release/net10.0/Shopcart.MlForecaster.dll").toAbsolutePath().normalize(),
-                Path.of("../ml-forecaster/bin/Release/net10.0/Shopcart.MlForecaster.dll").toAbsolutePath().normalize(),
-                Path.of("b:/SpringProject/JAVA_PROGRAMMING_II/JAVA_PROGRAMMING_II/ml-forecaster/bin/Release/net10.0/Shopcart.MlForecaster.dll")
+    private static MlEngineResponse buildOfflineResponse(List<MonthlySalesInput> monthlyHistory) {
+        List<MonthlyForecastPoint> points = monthlyHistory.stream()
+                .map(m -> new MonthlyForecastPoint(
+                        m.month(),
+                        m.revenue(),
+                        null,
+                        null,
+                        null,
+                        m.units(),
+                        null,
+                        m.orders(),
+                        false,
+                        false))
+                .toList();
+        return new MlEngineResponse(
+                "Unavailable",
+                "ML.NET Service Offline",
+                Instant.now().toString(),
+                new NextMonthSummary("--", 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
+                new NextYearSummary("--", 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
+                new EvaluationMetrics(0.0, 0.0, 0.0, 0.0, monthlyHistory.size(), monthlyHistory.size(), "Offline"),
+                points,
+                List.of(),
+                List.of()
         );
+    }
+
+    private static String normalizeServiceUrl(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return "";
+        }
+        String trimmed = raw.trim();
+        while (trimmed.endsWith("/")) {
+            trimmed = trimmed.substring(0, trimmed.length() - 1);
+        }
+        return trimmed;
+    }
+
+    private static boolean isLocalLoopbackUrl(String baseUrl) {
+        try {
+            String host = URI.create(baseUrl).getHost();
+            return host != null && ("localhost".equalsIgnoreCase(host)
+                    || "127.0.0.1".equals(host)
+                    || "::1".equals(host));
+        } catch (IllegalArgumentException ex) {
+            return false;
+        }
+    }
+
+    private static final class MlNetUnavailableException extends RuntimeException {
+        MlNetUnavailableException(String message) {
+            super(message);
+        }
+
+        MlNetUnavailableException(String message, Throwable cause) {
+            super(message, cause);
+        }
+    }
+
+    private Path resolveMlNetDllPath() {
+        List<Path> candidates = new ArrayList<>();
+        if (configuredDllPath != null && !configuredDllPath.isBlank()) {
+            candidates.add(Path.of(configuredDllPath).toAbsolutePath().normalize());
+        }
+        candidates.add(Path.of("ml-forecaster/bin/Release/net10.0/Shopcart.MlForecaster.dll").toAbsolutePath().normalize());
+        candidates.add(Path.of("../ml-forecaster/bin/Release/net10.0/Shopcart.MlForecaster.dll").toAbsolutePath().normalize());
+        candidates.add(Path.of("b:/SpringProject/JAVA_PROGRAMMING_II/JAVA_PROGRAMMING_II/ml-forecaster/bin/Release/net10.0/Shopcart.MlForecaster.dll"));
         for (Path candidate : candidates) {
             if (Files.isRegularFile(candidate)) {
                 return candidate;
